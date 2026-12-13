@@ -1,0 +1,2290 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#002f74" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Marine Monitor" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <title>Marine Monitor · Dashboard Marítimo Costa Valenciana</title>
+  <link rel="icon" type="image/png" href="mmclub-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <style>
+    /* ============================================
+       MARINE MONITOR — Dashboard Marítimo Multi-Deporte
+       ============================================ */
+
+    :root,
+    [data-theme='light'] {
+      --color-bg: #f4f6f8;
+      --color-surface: #ffffff;
+      --color-surface-2: #f8fafb;
+      --color-surface-offset: #eef2f5;
+      --color-surface-dynamic: #e3e9ed;
+      --color-divider: #dce4e9;
+      --color-border: #cdd8df;
+      --color-text: #1a2730;
+      --color-text-muted: #5a7180;
+      --color-text-faint: #9aafbb;
+      --color-text-inverse: #f8fafb;
+      --color-primary: #006d77;
+      --color-primary-hover: #005a63;
+      --color-primary-active: #004850;
+      --color-primary-highlight: #cde5e7;
+      --color-go: #2d8a3e;
+      --color-go-bg: #e3f5e8;
+      --color-caution: #c47700;
+      --color-caution-bg: #fdf3e0;
+      --color-no-go: #b83340;
+      --color-no-go-bg: #fce8ea;
+      --color-wind: #006d77;
+      --color-wave: #3b7dd8;
+      --color-rain: #6c5ce7;
+      --color-vis: #e8833a;
+      --radius-sm: 0.375rem;
+      --radius-md: 0.625rem;
+      --radius-lg: 0.875rem;
+      --radius-full: 9999px;
+      --transition: 200ms cubic-bezier(0.16, 1, 0.3, 1);
+      --shadow-sm: 0 1px 3px rgba(20, 40, 60, 0.06);
+      --shadow-md: 0 4px 16px rgba(20, 40, 60, 0.08);
+      --shadow-lg: 0 12px 40px rgba(20, 40, 60, 0.12);
+      --content-wide: 1200px;
+      --font-body: 'Manrope', system-ui, -apple-system, sans-serif;
+    }
+
+    [data-theme='dark'] {
+      --color-bg: #0d1820;
+      --color-surface: #14222b;
+      --color-surface-2: #182833;
+      --color-surface-offset: #1a2a35;
+      --color-surface-dynamic: #243642;
+      --color-divider: #1f3040;
+      --color-border: #2a3f50;
+      --color-text: #d8e4ea;
+      --color-text-muted: #7a92a0;
+      --color-text-faint: #4a6270;
+      --color-text-inverse: #0d1820;
+      --color-primary: #3da3b0;
+      --color-primary-hover: #2d8a96;
+      --color-primary-active: #1d717c;
+      --color-primary-highlight: #1a2e35;
+      --color-go: #5cb767;
+      --color-go-bg: rgba(45, 138, 62, 0.15);
+      --color-caution: #e8a93a;
+      --color-caution-bg: rgba(196, 119, 0, 0.15);
+      --color-no-go: #e8596a;
+      --color-no-go-bg: rgba(184, 51, 64, 0.15);
+      --color-wind: #3da3b0;
+      --color-wave: #5b9fe8;
+      --color-rain: #9b8cf0;
+      --color-vis: #f0a050;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      min-height: 100dvh;
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--color-text);
+      background-color: var(--color-bg);
+    }
+
+    a { color: var(--color-primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button { cursor: pointer; font: inherit; border: none; background: none; color: inherit; }
+
+    .app {
+      max-width: var(--content-wide);
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    @media (min-width: 768px) {
+      .app { padding: 2rem 2rem 4rem; }
+    }
+
+    /* === Header === */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--color-primary);
+    }
+
+    .logo-text {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--color-text);
+    }
+
+    #webcamLink[hidden] { display: none; }
+    .location-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--color-text-muted);
+      background: var(--color-surface-offset);
+      padding: 0.3125rem 0.75rem;
+      border-radius: var(--radius-full);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .last-update {
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .theme-toggle, .windy-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: var(--color-surface-offset);
+      color: var(--color-text-muted);
+      transition: all var(--transition);
+    }
+    
+    .windy-link {
+      width: auto;
+      padding: 0 0.5rem;
+    }
+    
+    .theme-toggle {
+      width: 36px;
+    }
+
+    .theme-toggle:hover, .windy-link:hover {
+      background: var(--color-surface-dynamic);
+      color: var(--color-text);
+    }
+
+    [data-theme='dark'] .icon-sun { display: none; }
+    [data-theme='light'] .icon-moon,
+    :root:not([data-theme]) .icon-moon { display: none; }
+
+    /* === Province Selector === */
+    .province-selector {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .province-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .select-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    select {
+      appearance: none;
+      background: var(--color-surface);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 0.5rem 2rem 0.5rem 0.75rem;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    select:hover {
+      border-color: var(--color-primary);
+      background: var(--color-surface-offset);
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px var(--color-primary-highlight);
+    }
+
+    .select-wrapper::after {
+      content: '▼';
+      position: absolute;
+      right: 0.5rem;
+      pointer-events: none;
+      color: var(--color-text-muted);
+      font-size: 0.6rem;
+    }
+
+    /* === Status Banner === */
+    .status-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1.5rem;
+      border-radius: var(--radius-lg);
+      margin-bottom: 1.5rem;
+      background: var(--color-surface);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--color-divider);
+      transition: all var(--transition);
+    }
+
+    .status-banner.status-go { background: var(--color-go-bg); border-color: var(--color-go); }
+    .status-banner.status-caution { background: var(--color-caution-bg); border-color: var(--color-caution); }
+    .status-banner.status-no-go { background: var(--color-no-go-bg); border-color: var(--color-no-go); }
+
+    .status-icon-wrap { flex-shrink: 0; }
+
+    .status-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      background: var(--color-surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .status-go .status-icon { color: var(--color-go); }
+    .status-caution .status-icon { color: var(--color-caution); }
+    .status-no-go .status-icon { color: var(--color-no-go); }
+
+    .status-content { flex: 1; }
+
+    .status-title { font-size: 1.125rem; font-weight: 700; margin-bottom: 0.125rem; }
+    .status-detail { font-size: 0.8125rem; color: var(--color-text-muted); }
+
+    /* === Conditions Grid === */
+    .conditions-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (min-width: 560px) { .conditions-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 900px) { .conditions-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-lg);
+      padding: 1.125rem;
+      box-shadow: var(--shadow-sm);
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--color-primary);
+      opacity: 0.6;
+    }
+
+    .card.alert::before { background: var(--color-no-go); opacity: 1; }
+
+    .card-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.625rem; }
+    .card-icon { color: var(--color-text-muted); flex-shrink: 0; }
+    .card-label { font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .card-body { display: flex; align-items: baseline; gap: 0.25rem; margin-bottom: 0.5rem; }
+    .card-value { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--color-text); }
+    .card-unit { font-size: 0.8125rem; font-weight: 500; color: var(--color-text-muted); }
+    .card-meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--color-text-muted); }
+    .meta-item { font-variant-numeric: tabular-nums; }
+    .wind-arrow { font-size: 1rem; color: var(--color-primary); }
+
+    .rain-bar { flex: 1; height: 4px; background: var(--color-surface-dynamic); border-radius: var(--radius-full); overflow: hidden; }
+    .rain-bar-fill { height: 100%; width: 0%; background: var(--color-rain); border-radius: var(--radius-full); transition: width 0.5s ease; }
+
+    /* === Activity Window === */
+    .activity-window {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.75rem 1.125rem;
+      background: var(--color-surface);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-md);
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .window-label { display: flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; font-weight: 600; color: var(--color-text-muted); }
+    .window-time { font-size: 0.875rem; font-weight: 700; color: var(--color-primary); font-variant-numeric: tabular-nums; }
+    .window-status { margin-left: auto; font-size: 0.75rem; font-weight: 600; padding: 0.1875rem 0.625rem; border-radius: var(--radius-full); background: var(--color-surface-offset); color: var(--color-text-muted); }
+    .window-status.active { background: var(--color-go-bg); color: var(--color-go); }
+
+    /* === Chart === */
+    .chart-section { background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm); }
+    .chart-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+    .chart-title { font-size: 1rem; font-weight: 700; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .legend-item { display: flex; align-items: center; gap: 0.3125rem; font-size: 0.75rem; color: var(--color-text-muted); font-weight: 500; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .dot-wind { background: var(--color-wind); }
+    .dot-wave { background: var(--color-wave); }
+    .dot-rain { background: var(--color-rain); }
+    .dot-vis { background: var(--color-vis); }
+    .chart-container { position: relative; height: 320px; }
+
+    /* === Table === */
+    .table-section { background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm); }
+    .table-title { font-size: 1rem; font-weight: 700; margin-bottom: 1rem; }
+    .table-wrap { overflow-x: auto; }
+    .hourly-table { width: 100%; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+    .hourly-table th { text-align: left; font-weight: 600; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); padding: 0.5rem 0.625rem; border-bottom: 2px solid var(--color-divider); white-space: nowrap; }
+    .hourly-table td { padding: 0.625rem; border-bottom: 1px solid var(--color-divider); color: var(--color-text); }
+    .hourly-table tbody tr:last-child td { border-bottom: none; }
+    .hourly-table .badge { display: inline-block; font-size: 0.6875rem; font-weight: 600; padding: 0.125rem 0.5rem; border-radius: var(--radius-full); white-space: nowrap; }
+    .badge-go { background: var(--color-go-bg); color: var(--color-go); }
+    .badge-caution { background: var(--color-caution-bg); color: var(--color-caution); }
+    .badge-no-go { background: var(--color-no-go-bg); color: var(--color-no-go); }
+    .hourly-table .row-highlight td { background: var(--color-surface-2); }
+
+    /* === Footer === */
+    .footer { text-align: center; padding-top: 1.5rem; font-size: 0.75rem; color: var(--color-text-muted); border-top: 1px solid var(--color-divider); }
+    .footer p { margin-bottom: 0.25rem; }
+    .footer-loc { color: var(--color-text-faint); }
+
+    /* === Loading === */
+    .loading .card-value { color: var(--color-text-faint); }
+
+    /* === Responsive === */
+    @media (max-width: 480px) {
+      .card-value { font-size: 1.5rem; }
+      .chart-container { height: 260px; }
+      .header { flex-direction: column; align-items: flex-start; }
+      .status-banner { flex-direction: column; align-items: flex-start; }
+      .status-content { width: 100%; }
+      .province-selector { flex-direction: column; align-items: flex-start; }
+    }
+
+    /* ===== LANDING ===== */
+    .app { display: none; }
+    .admin-view { display: none; min-height: 100vh; background: #f4f6f8; color: #0b1f3a; padding: 2rem 1.25rem; font-family: 'Manrope', system-ui, sans-serif; }
+    body.view-admin .admin-view { display: block; }
+    body.view-admin .landing, body.view-admin .app { display: none; }
+    .admin-wrap { max-width: 900px; margin: 0 auto; }
+    .admin-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .admin-row { background: #fff; border-radius: 12px; padding: 1rem; margin: .75rem 0; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: center; }
+    .admin-row small { color: #5a7180; }
+    .admin-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+    body.view-app .app { display: block; }
+    body.view-app .landing { display: none; }
+    .lp-back { display: inline-block; margin-bottom: 1rem; font-size: 0.85rem; color: var(--color-primary); text-decoration: none; font-weight: 600; }
+    .landing { color: #0b1f3a; background: #f4f6f8; min-height: 100vh; font-family: 'Manrope', system-ui, sans-serif; }
+    .lp-nav { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 0.75rem 1.25rem; background: rgba(0,47,116,0.94); color: #fff; backdrop-filter: blur(6px); }
+    .lp-brand { display: flex; align-items: center; gap: 0.5rem; color: #fff; text-decoration: none; font-weight: 800; }
+    .lp-brand img { width: 36px; height: 36px; border-radius: 8px; }
+    .lp-links { display: flex; gap: 1rem; }
+    .lp-links a { color: #dbe6f5; text-decoration: none; font-size: 0.9rem; }
+    .lp-links a:hover { color: #fff; }
+    .lp-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .lp-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.6rem 1.1rem; border-radius: 999px; font-weight: 700; font-size: 0.9rem; text-decoration: none; border: 1px solid transparent; cursor: pointer; font-family: inherit; transition: transform 0.15s ease, opacity 0.15s ease; }
+    .lp-btn:hover { transform: translateY(-1px); }
+    .lp-btn:focus-visible, .lp-links a:focus-visible, .lp-lang button:focus-visible, .lp-footer a:focus-visible { outline: 3px solid #f3731c; outline-offset: 2px; }
+    .lp-btn.accent { background: #f3731c; color: #fff; }
+    .lp-btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,0.45); }
+    .lp-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .lp-lang { display: flex; gap: 0.1rem; }
+    .lp-lang button { background: transparent; border: 0; color: #dbe6f5; font-weight: 700; padding: 0.3rem 0.4rem; cursor: pointer; font-family: inherit; }
+    .lp-lang button[aria-pressed="true"] { color: #fff; text-decoration: underline; }
+    .lp-hero { position: relative; min-height: 88vh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; color: #fff; padding: 4rem 1.25rem; }
+    .lp-hero-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 72% 8%, rgba(150,230,235,0.35), transparent 55%), radial-gradient(ellipse at 15% 85%, rgba(0,170,180,0.35), transparent 60%), linear-gradient(180deg, #0a4f9c 0%, #00356e 45%, #001f47 100%); }
+    .lp-hero-bg::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(105deg, rgba(255,255,255,0.05) 0 14px, transparent 14px 46px); }
+    .lp-hero-bg::after { content: ""; position: absolute; inset: auto 0 0 0; height: 35%; background: linear-gradient(transparent, #001f47); }
+    .lp-hero-content { position: relative; z-index: 1; max-width: 680px; animation: lpFade 0.9s ease both; }
+    .lp-hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; font-weight: 800; margin: 0.4rem 0 0; }
+    .lp-eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.75rem; color: #9fe3ea; font-weight: 700; }
+    .lp-lead { font-size: 1.1rem; color: #e3edf9; margin: 1rem 0 1.5rem; }
+    .lp-cta-row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .lp-note { font-size: 0.85rem; color: #b9cde6; margin-top: 1.25rem; }
+    .lp-floats { position: relative; z-index: 1; display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 2.25rem; }
+    .lp-float { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); border-radius: 14px; padding: 0.6rem 0.85rem; backdrop-filter: blur(8px); font-size: 0.8rem; min-width: 140px; animation: lpFloat 6s ease-in-out infinite; }
+    .lp-float:nth-child(2) { animation-delay: -2s; }
+    .lp-float:nth-child(3) { animation-delay: -4s; }
+    .lp-float b { display: block; font-size: 1.05rem; color: #fff; }
+    .lp-tag { display: inline-block; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; background: #f3731c; color: #fff; border-radius: 999px; padding: 0.1rem 0.45rem; margin-bottom: 0.3rem; font-weight: 700; }
+    .lp-section { padding: 4rem 1.25rem; max-width: 1100px; margin: 0 auto; }
+    .lp-section h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); color: #002f74; margin: 0 0 0.5rem; line-height: 1.2; }
+    .lp-sub { color: #4a5a70; margin-bottom: 2rem; }
+    .lp-band { background: linear-gradient(135deg, #e6f2fa, #d4e9f4); }
+    .lp-band .lp-section { padding-top: 4rem; }
+    .lp-grid2 { display: grid; gap: 2rem; grid-template-columns: 1fr; align-items: center; }
+    @media (min-width: 800px) { .lp-grid2 { grid-template-columns: 1fr 1fr; } }
+    .lp-visual { height: 260px; border-radius: 20px; background: radial-gradient(circle at 30% 30%, rgba(150,230,235,0.5), transparent 50%), linear-gradient(160deg, #0a4f9c, #001f47); position: relative; overflow: hidden; }
+    /* Sustituir por fotografía con licencia comercial (ver README de configuración) */
+    .lp-cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .lp-card { background: #fff; border: 1px solid #dfe7f0; border-radius: 16px; padding: 1.25rem; box-shadow: 0 6px 20px rgba(0,47,116,0.06); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .lp-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0,47,116,0.12); }
+    .lp-card .ic { font-size: 1.8rem; }
+    .lp-card h3 { margin: 0.5rem 0 0.3rem; color: #002f74; font-size: 1.1rem; }
+    .lp-card p { font-size: 0.9rem; color: #4a5a70; margin: 0 0 0.5rem; }
+    .lp-card small { color: #6b7c93; font-size: 0.78rem; }
+    .lp-steps { counter-reset: s; display: grid; gap: 0.75rem; list-style: none; padding: 0; margin: 0; }
+    .lp-steps li { counter-increment: s; background: #fff; border-radius: 12px; padding: 0.8rem 1rem 0.8rem 3rem; position: relative; border: 1px solid #dfe7f0; font-size: 0.95rem; }
+    .lp-steps li::before { content: counter(s); position: absolute; left: 0.8rem; top: 0.75rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #002f74; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 0.8rem; }
+    .lp-demo { background: #fff; border: 1px solid #dfe7f0; border-radius: 18px; padding: 1rem; }
+    .lp-demo-cap { font-size: 0.75rem; color: #6b7c93; margin-top: 0.5rem; }
+    .lp-bars { display: flex; align-items: flex-end; gap: 6px; height: 130px; }
+    .lp-bars span { flex: 1; background: linear-gradient(#0a7bb5, #002f74); border-radius: 6px 6px 0 0; }
+    .lp-bars span.warn { background: linear-gradient(#f3a31c, #f3731c); }
+    .lp-beta { background: linear-gradient(135deg, #002f74, #001f47); color: #fff; border-radius: 24px; padding: 2.5rem 1.5rem; }
+    .lp-beta h2 { color: #fff; }
+    .lp-beta .lp-main { font-size: 1.2rem; font-weight: 700; color: #ffb27a; }
+    .lp-form { display: grid; gap: 0.75rem; grid-template-columns: 1fr; margin-top: 1.5rem; }
+    @media (min-width: 700px) { .lp-form { grid-template-columns: 1fr 1fr; } }
+    .lp-form .full { grid-column: 1 / -1; }
+    .lp-form label { font-size: 0.85rem; display: grid; gap: 0.3rem; color: #e3edf9; }
+    .lp-form input { padding: 0.7rem 0.8rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); color: #fff; font: inherit; }
+    .lp-form input:focus { outline: 3px solid #f3731c; outline-offset: 2px; }
+    .lp-form .check { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.85rem; color: #e3edf9; }
+    .lp-msg { font-size: 0.85rem; color: #ffd7b8; min-height: 1.2rem; margin-top: 0.5rem; }
+    .lp-footer { background: #001a3d; color: #c8d6ea; padding: 3rem 1.25rem 2rem; }
+    .lp-footer a { color: #c8d6ea; }
+    .lp-footer-grid { max-width: 1100px; margin: 0 auto; display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
+    @media (min-width: 800px) { .lp-footer-grid { grid-template-columns: 2fr 1fr 1fr; } }
+    .lp-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; font-size: 0.9rem; }
+    .lp-footer .warn { font-size: 0.8rem; color: #9db3d1; max-width: 1100px; margin: 2rem auto 0; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 1rem; }
+    .lp-pending { font-size: 0.75rem; color: #9db3d1; }
+    @keyframes lpFade { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @keyframes lpFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @media (max-width: 720px) { .lp-links { order: 3; width: 100%; justify-content: center; } }
+    @media (prefers-reduced-motion: reduce) {
+      .lp-hero-content, .lp-float, .lp-card { animation: none !important; transition: none !important; }
+      html { scroll-behavior: auto; }
+    }
+    html { scroll-behavior: smooth; }
+
+    /* ===== OPCIÓN A · ARENA Y OLA (solo tema claro) ===== */
+    [data-theme='light'] {
+      --color-bg: #f6efe3;
+      --color-surface: #fffaf2;
+      --color-surface-2: #fbf5ea;
+      --color-surface-offset: #efe5d3;
+      --color-divider: #e2d4bd;
+      --color-text: #0b2a4a;
+      --color-text-muted: #5b6b7a;
+      --color-primary: #002f74;
+    }
+    /* Curvas de profundidad muy suaves sobre la arena */
+    [data-theme='light'] .app {
+      background-color: #f6efe3;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='640'><g fill='none' stroke='%23002f74' stroke-opacity='0.06' stroke-width='1.4'><path d='M0 120 C160 60 270 185 430 112 S600 84 640 96'/><path d='M0 300 C170 236 300 350 470 276 S600 258 640 268'/><path d='M0 480 C160 420 290 540 450 468 S600 450 640 462'/></g></svg>");
+      background-size: 640px 640px;
+    }
+    /* Ola en el borde inferior de la cabecera */
+    [data-theme='light'] .header { position: relative; margin-bottom: 2.4rem; }
+    [data-theme='light'] .header::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; bottom: -22px;
+      height: 22px;
+      background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40' preserveAspectRatio='none'><path d='M0 22 Q150 4 300 22 T600 22 T900 22 T1200 22 V40 H0 Z' fill='%23002f74' fill-opacity='0.9'/></svg>") no-repeat center / 100% 100%;
+      pointer-events: none;
+    }
+    /* Tarjetas cálidas y más redondeadas */
+    [data-theme='light'] .card {
+      border-radius: 18px;
+      box-shadow: 0 6px 18px rgba(120, 80, 30, 0.08);
+    }
+    /* Banner de estado con acento lateral, como una señal de la costa */
+    [data-theme='light'] .status-banner {
+      border-radius: 20px;
+      border-left-width: 6px;
+    }
+    /* --- Modo prueba, botón de acceso y versión (v2.6) --- */
+    .app-access {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      height: 36px; padding: 0 0.75rem; border-radius: var(--radius-full);
+      border: 1px solid var(--color-border); background: var(--color-surface);
+      color: var(--color-text); font: 600 0.8125rem/1 var(--font-body);
+      cursor: pointer; white-space: nowrap;
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .app-access:hover { background: var(--color-surface-offset); border-color: var(--color-primary); }
+
+    .demo-bar {
+      display: none; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+      padding: 0.625rem 1rem; border-bottom: 1px solid var(--color-border);
+      background: var(--color-primary-highlight); color: var(--color-text);
+      font-size: 0.875rem;
+    }
+    body.es-demo .demo-bar { display: flex; }
+    .demo-bar strong { font-weight: 700; }
+    .demo-bar .demo-cta {
+      margin-left: auto; padding: 0.3rem 0.75rem; border-radius: var(--radius-full);
+      background: var(--color-primary); color: var(--color-text-inverse);
+      font-weight: 600; font-size: 0.8125rem; text-decoration: none; white-space: nowrap;
+    }
+    .demo-bar .demo-cta:hover { background: var(--color-primary-hover); }
+
+    .app-version { font-size: 0.75rem; color: var(--color-text-faint); }
+  </style>
+</head>
+<body>
+<div class="landing" id="landing">
+  <header class="lp-nav">
+    <a class="lp-brand" href="#" aria-label="Marine Monitor">
+      <img src="mmclub-logo.png" alt="" width="36" height="36" />
+      <span>Marine Monitor</span>
+    </a>
+    <nav class="lp-links" aria-label="Principal">
+      <a href="#funciones" data-i18n="nav_features">Funcionalidades</a>
+      <a href="#actividades" data-i18n="nav_activities">Actividades</a>
+      <a href="#rutas" data-i18n="nav_routes">Rutas</a>
+    </nav>
+    <div class="lp-actions">
+      <div class="lp-lang" role="group" aria-label="Idioma">
+        <button type="button" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="lp-btn ghost" id="lpLoginBtn" type="button" data-i18n="login">Iniciar sesión</button>
+      <a class="lp-btn accent" href="#beta" data-i18n="cta_beta">Solicitar acceso beta</a>
+    </div>
+  </header>
+
+  <section class="lp-hero" aria-labelledby="heroTitle">
+    <div class="lp-hero-bg" aria-hidden="true"></div>
+    <div class="lp-hero-content">
+      <p class="lp-eyebrow" data-i18n="hero_eyebrow">Costa mediterránea · Previsión marina</p>
+      <h1 id="heroTitle" data-i18n="hero_title">El mar, en el momento adecuado</h1>
+      <p class="lp-lead" data-i18n="hero_sub">Descubre las mejores ventanas meteorológicas para tus actividades acuáticas.</p>
+      <div class="lp-cta-row">
+        <a class="lp-btn accent" href="#app" data-i18n="cta_explore">Explorar Marine Monitor</a>
+        <a class="lp-btn ghost" href="#beta" data-i18n="cta_beta">Solicitar acceso beta</a>
+      </div>
+      <p class="lp-note" data-i18n="hero_note">Diseñado para explorar y disfrutar del Mediterráneo con más información.</p>
+    </div>
+    <div class="lp-floats" aria-label="Ilustración">
+      <div class="lp-float"><span class="lp-tag" data-i18n="demo_tag">Demostración</span><span data-i18n="demo_wind">Viento</span><b>14 km/h</b></div>
+      <div class="lp-float"><span class="lp-tag" data-i18n="demo_tag">Demostración</span><span data-i18n="demo_wave">Altura de ola</span><b>0,6 m</b></div>
+      <div class="lp-float"><span class="lp-tag" data-i18n="demo_tag">Demostración</span><span data-i18n="demo_period">Periodo</span><b>5 s</b></div>
+      <div class="lp-float"><span class="lp-tag" data-i18n="demo_tag">Demostración</span><span data-i18n="demo_activity">Actividad</span><b>Paddle Surf</b></div>
+    </div>
+  </section>
+
+  <section class="lp-band" aria-labelledby="medTitle">
+    <div class="lp-section lp-grid2">
+      <div class="lp-visual" aria-hidden="true"></div>
+      <div>
+        <h2 id="medTitle" data-i18n="med_title">Cada salida empieza mucho antes de entrar al agua</h2>
+        <p class="lp-sub" data-i18n="med_text">El viento, el oleaje y la orientación de la costa pueden transformar una jornada.</p>
+        <a class="lp-btn accent" href="#funciones" data-i18n="med_link">Ver las funcionalidades del dashboard</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-section" id="funciones" aria-labelledby="winTitle">
+    <h2 id="winTitle" data-i18n="window_title">Encuentra tu ventana</h2>
+    <p class="lp-sub" data-i18n="window_sub">Cómo funciona el motor de evaluación.</p>
+    <div class="lp-grid2">
+      <ol class="lp-steps">
+        <li data-i18n="step1">Selecciona una actividad.</li>
+        <li data-i18n="step2">Elige una playa o punto de salida.</li>
+        <li data-i18n="step3">Consulta el viento y el oleaje.</li>
+        <li data-i18n="step4">Compara las franjas horarias.</li>
+        <li data-i18n="step5">Revisa las condiciones y sus limitaciones.</li>
+      </ol>
+      <div>
+        <div class="lp-demo" aria-hidden="true">
+          <div class="lp-bars">
+            <span style="height:40%"></span><span style="height:55%"></span><span class="warn" style="height:80%"></span>
+            <span style="height:60%"></span><span style="height:35%"></span><span class="warn" style="height:70%"></span>
+            <span style="height:45%"></span>
+          </div>
+        </div>
+        <p class="lp-demo-cap" data-i18n="demo_caption">Ilustración sin datos reales.</p>
+        <p class="lp-sub" style="margin-top:1rem" data-i18n="window_disclaimer">Las recomendaciones son orientativas y dependen de la disponibilidad y calidad de los datos.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-band" id="actividades" aria-labelledby="actTitle">
+    <div class="lp-section">
+      <h2 id="actTitle" data-i18n="act_title">Actividades</h2>
+      <p class="lp-sub" data-i18n="act_sub">Cada deporte tiene sus propios factores. Los criterios son orientativos.</p>
+      <div class="lp-cards">
+        <article class="lp-card"><div class="ic" aria-hidden="true">🏄</div><h3 data-i18n="act_paddle_name">Paddle Surf</h3><p data-i18n="act_paddle_desc">Viento suave, oleaje corto y buena visibilidad.</p><small data-i18n="act_paddle_factors">Viento, oleaje, visibilidad y viento offshore.</small></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">🪁</div><h3 data-i18n="act_windsurf_name">Windsurf</h3><p data-i18n="act_windsurf_desc">Viento sostenido para planear.</p><small data-i18n="act_windsurf_factors">Viento, oleaje, visibilidad y viento offshore.</small></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">🪁🪂</div><h3 data-i18n="act_kite_name">Kite Surf</h3><p data-i18n="act_kite_desc">Viento constante y espacio libre.</p><small data-i18n="act_kite_factors">Viento, oleaje y visibilidad.</small></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">🤿</div><h3 data-i18n="act_buceo_name">Buceo</h3><p data-i18n="act_buceo_desc">Mar en calma y superficie tranquila.</p><small data-i18n="act_buceo_factors">Viento y oleaje. La claridad del agua no se mide aquí.</small></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">🏊</div><h3 data-i18n="act_snorkel_name">Snorkel</h3><p data-i18n="act_snorkel_desc">Agua tranquila y poco oleaje.</p><small data-i18n="act_snorkel_factors">Viento, oleaje y visibilidad.</small></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">🪂</div><h3 data-i18n="act_hydrofoil_name">Hydrofoil</h3><p data-i18n="act_hydrofoil_desc">Agua plana y viento estable.</p><small data-i18n="act_hydrofoil_factors">Viento y oleaje.</small></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-section" id="rutas" aria-labelledby="routesTitle">
+    <h2 id="routesTitle" data-i18n="routes_title">Tus próximos puntos de partida</h2>
+    <p class="lp-sub" data-i18n="routes_text">Organiza tus rutas, guarda tus caladeros favoritos y consulta los puntos compartidos por la comunidad autorizada.</p>
+    <div class="lp-cards">
+      <article class="lp-card"><span class="lp-tag" data-i18n="demo_tag">Demostración</span><h3 data-i18n="route_ex1_name">Ruta de ejemplo: Paddle Surf</h3><p data-i18n="route_ex1_desc">Punto de salida, enlace a Google Maps y notas de acceso.</p></article>
+      <article class="lp-card"><span class="lp-tag" data-i18n="demo_tag">Demostración</span><h3 data-i18n="route_ex2_name">Ruta de ejemplo: Snorkel</h3><p data-i18n="route_ex2_desc">Caladeros guardados y condiciones preferidas.</p></article>
+    </div>
+    <p class="lp-sub" style="margin-top:1.5rem" data-i18n="routes_disc">Las rutas no son navegación certificada. No garantizamos que los puntos de salida estén autorizados o sean seguros.</p>
+  </section>
+
+  <section class="lp-band" aria-labelledby="advTitle">
+    <div class="lp-section">
+      <h2 id="advTitle" data-i18n="adv_title">Ventajas</h2>
+      <div class="lp-cards" style="margin-top:1.5rem">
+        <article class="lp-card"><div class="ic" aria-hidden="true">🌊</div><p data-i18n="adv1">Previsión meteorológica y marina.</p></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">🎯</div><p data-i18n="adv2">Evaluación adaptada a cada actividad.</p></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">🕒</div><p data-i18n="adv3">Comparación de franjas horarias.</p></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">📍</div><p data-i18n="adv4">Playas y puntos de salida.</p></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">🗺️</div><p data-i18n="adv5">Rutas personales y compartidas.</p></article>
+        <article class="lp-card"><div class="ic" aria-hidden="true">🌐</div><p data-i18n="adv6">Interfaz en español e inglés.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-section" id="beta" aria-labelledby="betaTitle">
+    <div class="lp-beta">
+      <h2 id="betaTitle" data-i18n="beta_title">Sé de los primeros en explorar Marine Monitor</h2>
+      <p class="lp-main" data-i18n="beta_main">Prueba en versión Beta gratis por tiempo limitado</p>
+      <p data-i18n="beta_sub">Solicita acceso y descubre una nueva forma de consultar las condiciones del Mediterráneo.</p>
+      <form id="betaForm" class="lp-form" novalidate>
+        <label><span data-i18n="form_name">Nombre</span><input name="nombre" type="text" autocomplete="given-name" required /></label>
+        <label><span data-i18n="form_surname">Apellidos</span><input name="apellidos" type="text" autocomplete="family-name" required /></label>
+        <label><span data-i18n="form_phone">Móvil</span><input name="movil" type="tel" autocomplete="tel" required /></label>
+        <label><span data-i18n="form_email">Email</span><input name="email" type="email" autocomplete="email" required /></label>
+        <label><span>Contraseña (mín. 8 caracteres)</span><input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <label class="full check"><input name="privacidad" type="checkbox" required /><span data-i18n="form_privacy">He leído y acepto la política de privacidad.</span></label>
+        <div class="full">
+          <button class="lp-btn accent" id="betaSubmit" type="submit" data-i18n="form_submit">Solicitar acceso beta</button>
+          <p class="lp-msg" id="betaMsg" role="status"></p>
+          <p class="lp-pending" data-i18n="form_info">El acceso requiere aprobación; no es inmediato.</p>
+        </div>
+      </form>
+      <form id="loginForm" class="lp-form" novalidate>
+        <label><span>Email</span><input name="email" type="email" autocomplete="email" required /></label>
+        <label><span>Contraseña</span><input name="password" type="password" autocomplete="current-password" required /></label>
+        <div class="full"><button class="lp-btn accent" type="submit">Entrar</button></div>
+      </form>
+      <p class="lp-msg" id="loginMsg" role="status"></p>
+    </div>
+  </section>
+
+  <footer class="lp-footer">
+    <div class="lp-footer-grid">
+      <div>
+        <strong>Marine Monitor</strong>
+        <p data-i18n="footer_desc">Información meteorológica y marina para deportes acuáticos en el Mediterráneo.</p>
+        <p class="lp-pending" data-i18n="footer_sources">Fuentes meteorológicas: Open-Meteo</p>
+      </div>
+      <ul>
+        <li><a href="#funciones" data-i18n="nav_features">Funcionalidades</a></li>
+        <li><a href="#actividades" data-i18n="nav_activities">Actividades</a></li>
+        <li><a href="#app" data-i18n="cta_explore">Explorar Marine Monitor</a></li>
+        <li><a href="#beta" data-i18n="cta_beta">Solicitar acceso beta</a></li>
+      </ul>
+      <ul>
+        <li><span data-i18n="footer_legal">Aviso legal</span> <span class="lp-pending" data-i18n="legal_pending">Texto pendiente de revisión legal.</span></li>
+        <li><span data-i18n="footer_terms">Condiciones de uso</span></li>
+        <li><span data-i18n="footer_privacy">Política de privacidad</span></li>
+        <li><span data-i18n="footer_cookies">Política de cookies</span></li>
+        <li><span data-i18n="footer_contact">Contacto</span></li>
+      </ul>
+    </div>
+    <p class="warn" data-i18n="footer_warning">Las previsiones y recomendaciones son orientativas y no garantizan condiciones seguras. Comprueba siempre el estado real del mar y las alertas oficiales.</p>
+  </footer>
+</div>
+  <section class="admin-view" id="adminView" aria-labelledby="adminTitle">
+    <div class="admin-wrap">
+      <header class="admin-head">
+        <h1 id="adminTitle">Solicitudes de acceso</h1>
+        <button class="lp-btn ghost" id="adminLogout" type="button">Cerrar sesión</button>
+      </header>
+      <p class="lp-msg" id="adminMsg" role="status"></p>
+      <div id="adminList"></div>
+      <p><a href="#">← Volver al inicio</a></p>
+    </div>
+  </section>
+  <div class="app">
+
+    <!-- Aviso de modo prueba: solo se ve si no hay cuenta aprobada -->
+    <div class="demo-bar" id="demoBar">
+      <span id="demoText"><strong>Versión de prueba.</strong> Estás viendo las condiciones reales de las 18 playas. Para guardar tus rutas y puntos favoritos hace falta una cuenta.</span>
+      <a class="demo-cta" href="#" id="demoCta">Solicitar acceso</a>
+    </div>
+
+    <!-- Header -->
+    <a class="lp-back" href="#" data-i18n="back_home">← Inicio</a>
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">
+          <img src="mmclub-logo.png" alt="Marine Monitor" style="width: 48px; height: 48px; object-fit: contain; margin-right: 0.5rem;" />
+          <span class="logo-text">Marine Monitor</span>
+        </div>
+        <span id="locationBadge" class="location-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="locationName">Selecciona una playa</span>
+        </span>
+        <a id="webcamLink" class="location-badge" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4V8z"/></svg>
+          <span>Webcam</span>
+        </a>
+      </div>
+      <div class="header-right">
+        <span id="lastUpdate" class="last-update"></span>
+        <a href="#" id="windyLink" class="windy-link" title="Ver en Windy.com" target="_blank">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
+          </svg>
+          <span style="margin-left: 0.25rem; font-size: 0.8rem;">Windy</span>
+        </a>
+        <button class="app-access" id="appAccess" type="button">Iniciar sesión</button>
+        <button class="theme-toggle" data-theme-toggle aria-label="Cambiar tema">
+          <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Activity Type & Province & Beach Selector -->
+    <div class="province-selector">
+      <span class="province-label">Actividad:</span>
+      <div class="select-wrapper">
+        <select id="activitySelect">
+          <option value="paddlesurf">🏄 Paddle Surf</option>
+          <option value="windsurf">🪁 Windsurf</option>
+          <option value="kitesurf">🪁🪂 Kite Surf</option>
+          <option value="buceo">🤿 Buceo</option>
+          <option value="snorkel">🏊 Snorkel</option>
+          <option value="hydrofoil">🪂 Hydrofoil</option>
+        </select>
+      </div>
+
+      <span class="province-label" style="margin-left: 1rem;">Provincia:</span>
+      <div class="select-wrapper">
+        <select id="provinceSelect">
+          <option value="">-- Selecciona provincia --</option>
+          <option value="castellon">Castellón</option>
+          <option value="valencia">Valencia</option>
+          <option value="alicante">Alicante</option>
+          <option value="murcia">Murcia</option>
+        </select>
+      </div>
+
+      <span class="province-label" style="margin-left: 1rem;">Playa:</span>
+      <div class="select-wrapper">
+        <select id="beachSelect" disabled>
+          <option value="">-- Selecciona playa --</option>
+        </select>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-left: 1rem; flex: 1;">
+        <span class="province-label" style="margin-left: 0; white-space: nowrap;">Rango análisis:</span>
+        <div class="select-wrapper" style="flex: 1;">
+          <select id="rangeSelect">
+            <option value="1">Próximas 24h</option>
+            <option value="2" selected>Próximas 48h</option>
+            <option value="3">Próximos 3 días</option>
+            <option value="5">Próximos 5 días</option>
+            <option value="7">7 días completos</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-left: 1rem; flex: 1;">
+        <span class="province-label" style="margin-left: 0; white-space: nowrap;">Franja horaria:</span>
+        <div class="select-wrapper" style="flex: 1;">
+          <select id="timeWindowSelect">
+            <option value="0600-1000">06:00 - 10:00 (Mañana temprana)</option>
+            <option value="0800-1200">08:00 - 12:00 (Mañana)</option>
+            <option value="1000-1400" selected>10:00 - 14:00 (Mediodía)</option>
+            <option value="1400-1800">14:00 - 18:00 (Tarde)</option>
+            <option value="1600-2000">16:00 - 20:00 (Tarde/Atardecer)</option>
+            <option value="1800-2200">18:00 - 22:00 (Atardecer/Noche)</option>
+            <option value="0000-2359">00:00 - 23:59 (Todo el día)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="activityInfo" style="background: var(--color-surface-offset); border: 1px solid var(--color-divider); border-radius: var(--radius-md); padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-size: 0.95rem; color: var(--color-text-muted);">
+      <strong id="activityTitle" style="color: var(--color-primary);">🏄 Paddle Surf</strong>
+      <span id="activityCondition"> - Requisitos: Oleaje 0.5-2m, Viento &lt;15 km/h, Visibilidad &gt;5km</span>
+    </div>
+
+    <!-- Status Banner -->
+    <section id="statusBanner" class="status-banner">
+      <div class="status-icon-wrap">
+        <div id="statusIcon" class="status-icon"></div>
+      </div>
+      <div class="status-content">
+        <h2 id="statusTitle" class="status-title">Cargando condiciones…</h2>
+        <p id="statusTimestamp" style="font-size: 0.75rem; color: var(--color-text-muted); margin: 0.25rem 0;">-</p>
+        <p id="statusDetail" class="status-detail">Selecciona una playa para ver los datos meteorológicos</p>
+        <p id="statusReasons" style="font-size: 0.8rem; color: var(--color-text-muted); margin-top: 0.5rem;">-</p>
+      </div>
+    </section>
+
+    <!-- Mejores franjas -->
+    <section class="card" id="bestWindowsCard" style="margin-bottom: 1.5rem;">
+      <div class="card-header">
+        <span class="card-title">Mejores franjas en el rango elegido</span>
+      </div>
+      <p style="font-size: 0.75rem; color: var(--color-text-muted); margin-bottom: 0.5rem;">
+        Ordenadas por estado y por cercanía al centro del rango ideal de viento. Es orientativo: una buena puntuación no garantiza la seguridad.
+      </p>
+      <ul id="bestWindowsList" style="list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem;"></ul>
+    </section>
+
+    <!-- Current Conditions Cards -->
+    <section class="conditions-grid">
+      <div class="card" id="cardWind">
+        <div class="card-header">
+          <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+          <span class="card-label">Viento</span>
+        </div>
+        <div class="card-body">
+          <span id="windSpeed" class="card-value">—</span>
+          <span class="card-unit">km/h</span>
+        </div>
+        <div class="card-meta">
+          <span id="windDir" class="meta-item">Dir: —</span>
+          <span id="windDirArrow" class="wind-arrow">—</span>
+        </div>
+      </div>
+
+      <div class="card" id="cardWave">
+        <div class="card-header">
+          <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M2 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/></svg>
+          <span class="card-label">Altura de oleaje</span>
+        </div>
+        <div class="card-body">
+          <span id="waveHeight" class="card-value">—</span>
+          <span class="card-unit">m</span>
+        </div>
+        <div class="card-meta">
+          <span id="wavePeriod" class="meta-item">Periodo: —</span>
+        </div>
+      </div>
+
+      <div class="card" id="cardWaterTemp">
+        <div class="card-header">
+          <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4a2 2 0 0 0-4 0v10.5a4 4 0 1 0 4 0z"/></svg>
+          <span class="card-label">Temperatura del agua</span>
+        </div>
+        <div class="card-body">
+          <span id="waterTemp" class="card-value">—</span>
+          <span class="card-unit">°C</span>
+        </div>
+        <div class="card-meta">
+          <span id="waterTempNote" class="meta-item">Superficie del mar</span>
+        </div>
+      </div>
+
+      <div class="card" id="cardRain">
+        <div class="card-header">
+          <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><path d="M8 19v2M8 13v2M16 19v2M16 13v2M12 21v2M12 15v2"/></svg>
+          <span class="card-label">Prob. precipitación</span>
+        </div>
+        <div class="card-body">
+          <span id="rainProb" class="card-value">—</span>
+          <span class="card-unit">%</span>
+        </div>
+        <div class="card-meta">
+          <div class="rain-bar"><div id="rainBarFill" class="rain-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="card" id="cardVis">
+        <div class="card-header">
+          <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="card-label">Visibilidad</span>
+        </div>
+        <div class="card-body">
+          <span id="visibility" class="card-value">—</span>
+          <span class="card-unit">km</span>
+        </div>
+        <div class="card-meta">
+          <span id="visStatus" class="meta-item">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Activity Window Info -->
+    <section class="activity-window">
+      <div class="window-label">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span>Franja de actividad preferida</span>
+      </div>
+      <span id="windowTime" class="window-time">10:00 – 14:00 h</span>
+      <span id="windowStatus" class="window-status">—</span>
+    </section>
+
+    <!-- Forecast Chart -->
+    <section class="chart-section">
+      <div class="chart-header">
+        <h3 class="chart-title">Pronóstico 48 h</h3>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-dot dot-wind"></span>Viento</span>
+          <span class="legend-item"><span class="legend-dot dot-wave"></span>Oleaje</span>
+          <span class="legend-item"><span class="legend-dot dot-rain"></span>Precip.</span>
+          <span class="legend-item"><span class="legend-dot dot-vis"></span>Visib.</span>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="forecastChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Hourly Table -->
+    <section class="table-section">
+      <h3 class="table-title">Detalle por horas · Franja 10:00–14:00</h3>
+      <div class="table-wrap">
+        <table class="hourly-table">
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Viento</th>
+              <th>Direc.</th>
+              <th>Oleaje</th>
+              <th>Agua</th>
+              <th>Periodo</th>
+              <th>Precip.</th>
+              <th>Visib.</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="hourlyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <!-- Puntos de salida -->
+    <section class="card" id="launchCard" style="margin-bottom: 1.5rem;">
+      <div class="card-header">
+        <span style="font-size: 1.1rem;">⚓</span>
+        <span class="card-title">Puntos de salida</span>
+      </div>
+      <p style="font-size: 0.8rem; color: var(--color-text-muted); margin-bottom: 0.75rem;">
+        Guarda calas y accesos desde los que sales. Se guardan en este navegador y en este dispositivo.
+      </p>
+      <div style="display: grid; gap: 0.5rem; margin-bottom: 0.75rem;">
+        <input id="launchName" type="text" maxlength="80" placeholder="Nombre (ej. Cala del Moraig, bajada norte)"
+          style="padding: 0.5rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--color-divider); background: var(--color-surface); color: var(--color-text); font-size: 0.875rem;" />
+        <input id="launchUrl" type="url" maxlength="500" placeholder="Enlace (Google Maps u otro) — opcional"
+          style="padding: 0.5rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--color-divider); background: var(--color-surface); color: var(--color-text); font-size: 0.875rem;" />
+        <input id="launchNotes" type="text" maxlength="200" placeholder="Notas (acceso, parking, rompiente, orientación…) — opcional"
+          style="padding: 0.5rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--color-divider); background: var(--color-surface); color: var(--color-text); font-size: 0.875rem;" />
+        <button id="launchAdd" type="button"
+          style="padding: 0.5rem 0.75rem; border-radius: var(--radius-md); border: none; background: var(--color-primary); color: #fff; font-weight: 600; cursor: pointer; font-size: 0.875rem;">
+          Guardar punto de salida
+        </button>
+      </div>
+      <p id="launchMsg" style="font-size: 0.8rem; color: var(--color-no-go); min-height: 1rem; margin-bottom: 0.5rem;"></p>
+      <ul id="launchList" style="list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem;"></ul>
+    </section>
+
+    <footer class="footer">
+      <p>Datos: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · Pronósticos interactivos: <a href="https://windy.com" target="_blank" rel="noopener">Windy.com</a> · Actualización automática cada 10 min</p>
+      <p class="footer-loc" id="footerLoc">Selecciona una playa · Zona horaria: Europe/Madrid</p>
+      <p class="app-version" id="appVersion"></p>
+    </footer>
+
+  </div>
+
+  <script>
+    /* ============================================
+       PADDLE SURF MONITOR — Multi-Location App
+       Data: Open-Meteo Forecast + Marine APIs
+       ============================================ */
+
+    const LOCATIONS = {
+      castellon: [
+        { id: 'alcala', name: 'Alcalá de Xivert', lat: 40.4214, lon: 0.3356, region: 'Alcalá de Xivert', seaFacing: 100 },
+        { id: 'peiscola', name: 'Peñíscola', lat: 40.3605, lon: 0.3922, region: 'Peñíscola', seaFacing: 90, webcam: 'https://www.enterat.com/servicios/webcams-playas-peniscola.php' },
+        { id: 'benicarlobenicassim', name: 'Benicàssim', lat: 40.3753, lon: 0.0779, region: 'Benicàssim', seaFacing: 100 },
+      ],
+      valencia: [
+        { id: 'canet', name: 'Canet d’En Berenguer', lat: 39.636, lon: -0.21, region: 'Canet d’En Berenguer', seaFacing: 90 },
+        { id: 'pobla', name: 'La Pobla de Farnals', lat: 39.5643, lon: -0.2834, region: 'La Pobla de Farnals', seaFacing: 90 },
+        { id: 'patacona', name: 'La Patacona', lat: 39.529, lon: -0.3195, region: 'Alboraia', seaFacing: 90, webcam: 'https://www.comunitatvalenciana.com/es/valencia/alboraia-alboraya/webcams/alboraya-playa-de-la-patacona' },
+        { id: 'malvarrosa', name: 'La Malvarrosa', lat: 39.4773, lon: -0.326, region: 'València', seaFacing: 90, webcam: 'https://www.enterat.com/servicios/webcams-playa-malvarrosa.php' },
+        { id: 'pinedo', name: 'Pinedo', lat: 39.412, lon: -0.324, region: 'València', seaFacing: 100 },
+        { id: 'saler', name: 'El Saler', lat: 39.371, lon: -0.3152, region: 'València', seaFacing: 90 },
+        { id: 'perello', name: 'El Perelló', lat: 39.3, lon: -0.299, region: 'El Perelló', seaFacing: 90 },
+        { id: 'cullera', name: 'Cullera', lat: 39.1646, lon: -0.2406, region: 'Cullera', seaFacing: 100 },
+        { id: 'piles', name: 'Piles', lat: 38.9725, lon: -0.149, region: 'Piles', seaFacing: 100 },
+        { id: 'gandia', name: 'Gandia', lat: 39.006, lon: -0.1728, region: 'Gandia', seaFacing: 100, webcam: 'https://www.comunitatvalenciana.com/es/valencia/gandia/webcams/gandia-1' },
+        { id: 'oliva', name: 'Oliva', lat: 38.9356, lon: -0.0988, region: 'Oliva', seaFacing: 100 },
+      ],
+      alicante: [
+        { id: 'denia', name: 'Dénia', lat: 38.8536, lon: 0.0942, region: 'Dénia', seaFacing: 100, webcam: 'https://www.comunitatvalenciana.com/es/alacant-alicante/denia/webcams/denia-puerto' },
+        { id: 'xabia', name: 'Xàbia (Arenal)', lat: 38.7732, lon: 0.1908, region: 'Xàbia', seaFacing: 100, webcam: 'https://www.comunitatvalenciana.com/es/alacant-alicante/xabia-javea/webcams/xabia-port' },
+        { id: 'lacaleta', name: 'La Caleta', lat: 38.7606, lon: 0.2085, region: 'Xàbia', seaFacing: 60 },
+        { id: 'portitxol', name: 'El Portitxol', lat: 38.7545, lon: 0.2241, region: 'Xàbia', seaFacing: 130 },
+        { id: 'capnegre', name: 'Cap Negre', lat: 38.7453, lon: 0.2319, region: 'Xàbia', seaFacing: 90 },
+        { id: 'granadella', name: 'Cala Granadella', lat: 38.7297, lon: 0.197, region: 'Xàbia', seaFacing: 110 },
+        { id: 'moraig', name: 'Cala del Moraig', lat: 38.7094, lon: 0.1669, region: 'Benitachell', seaFacing: 120 },
+        { id: 'teulada', name: 'Teulada', lat: 38.6872, lon: 0.1298, region: 'Moraira', seaFacing: 120 },
+        { id: 'portet', name: 'El Portet', lat: 38.6872, lon: 0.1463, region: 'Moraira', seaFacing: 120 },
+        { id: 'capblanc', name: 'Cap Blanc', lat: 38.6743, lon: 0.1136, region: 'Moraira', seaFacing: 110 },
+        { id: 'calpe', name: 'Calpe', lat: 38.6414, lon: 0.0483, region: 'Calpe', seaFacing: 110, webcam: 'https://www.comunitatvalenciana.com/es/alacant-alicante/calp/webcams/calp-strand-la-fossa' },
+        { id: 'altea', name: 'Altea', lat: 38.5991, lon: -0.052, region: 'Altea', seaFacing: 130, webcam: 'https://www.comunitatvalenciana.com/es/alacant-alicante/altea/webcams/altea-maritimo' },
+        { id: 'benidorm_poniente', name: 'Benidorm (Poniente)', lat: 38.538, lon: -0.144, region: 'Benidorm', seaFacing: 150, webcam: 'https://www.skylinewebcams.com/webcam/espana/comunidad-valenciana/alicante/benidorm-playa-poniente.html' },
+        { id: 'benidorm_levante', name: 'Benidorm (Levante)', lat: 38.5352, lon: -0.1175, region: 'Benidorm', seaFacing: 120, webcam: 'https://www.comunitatvalenciana.com/es/alacant-alicante/benidorm/webcams/benidorm-levante-beach' },
+        { id: 'villajoyosa', name: 'Villajoyosa', lat: 38.5071, lon: -0.2325, region: 'Villajoyosa', seaFacing: 130, webcam: 'https://www.comunitatvalenciana.com/es/alacant-alicante/la-vila-joiosa-villajoyosa/webcams/la-vila-joiosa' },
+        { id: 'elcampello', name: 'El Campello (San Gabriel)', lat: 38.433, lon: -0.41, region: 'El Campello', seaFacing: 120, webcam: 'https://www.comunitatvalenciana.com/va/alacant-alicante/el-campello/webcams/el-campello-1' },
+        { id: 'sanjuan', name: 'San Juan', lat: 38.3748, lon: -0.4093, region: 'Alicante', seaFacing: 110 },
+        { id: 'postiguet', name: 'Postiguet', lat: 38.3471, lon: -0.4755, region: 'Alicante', seaFacing: 110, webcam: 'https://www.windy.com/webcams/1349780414' },
+        { id: 'santapola', name: 'Santa Pola', lat: 38.193, lon: -0.546, region: 'Santa Pola', seaFacing: 110, webcam: 'https://www.comunitatvalenciana.com/va/alacant-alicante/santa-pola/webcams/santa-pola-gran-playa' },
+        { id: 'guardamar', name: 'Guardamar del Segura', lat: 38.0785, lon: -0.6477, region: 'Guardamar del Segura', seaFacing: 110 },
+        { id: 'zenia', name: 'La Zenia', lat: 37.9236, lon: -0.7221, region: 'Orihuela Costa', seaFacing: 130 },
+        { id: 'caboroig', name: 'Cabo Roig', lat: 37.9137, lon: -0.7289, region: 'Orihuela Costa', seaFacing: 130 },
+        { id: 'torrevieja', name: 'Torrevieja (Playa del Cura)', lat: 37.9771, lon: -0.6691, region: 'Torrevieja', seaFacing: 120 },
+        { id: 'pilar', name: 'Mil Palmeras', lat: 37.8813, lon: -0.754, region: 'Pilar de la Horadada', seaFacing: 110 },
+      ],
+      murcia: [
+        { id: 'manga_med', name: 'La Manga (Mediterráneo)', lat: 37.628, lon: -0.712, region: 'La Manga del Mar Menor', seaFacing: 90 },
+        { id: 'manga_menor', name: 'La Manga (Mar Menor)', lat: 37.633, lon: -0.742, region: 'La Manga del Mar Menor', seaFacing: 270, webcam: 'https://www.skylinewebcams.com/webcam/espana/region-de-murcia/murcia/manga-mar-menor.html' },
+        { id: 'cabopalos', name: 'Cabo de Palos', lat: 37.636, lon: -0.687, region: 'Cabo de Palos', seaFacing: 120 },
+        { id: 'calblanque', name: 'Calblanque', lat: 37.5985, lon: -0.7503, region: 'Cartagena', seaFacing: 120 },
+        { id: 'mazarron', name: 'Mazarrón', lat: 37.563, lon: -1.3039, region: 'Mazarrón', seaFacing: 130 },
+        { id: 'aguilas', name: 'Águilas (El Hornillo)', lat: 37.4109, lon: -1.5604, region: 'Águilas', seaFacing: 150, webcam: 'https://www.skylinewebcams.com/webcam/espana/region-de-murcia/murcia/aguilas-bahia-de-levante.html' },
+      ]
+    };
+
+    // Criterios (km/h; 1 kn = 1,852 km/h)
+    // windMin: viento mínimo para practicar (por debajo -> precaución)
+    // windCaution: hasta aquí viento ideal; por encima -> precaución
+    // windThreshold: por encima -> no apto
+    // waveMax: oleaje por encima -> precaución; waveNoGo: por encima -> no apto
+    // visibilityThreshold: visibilidad atmosférica mínima (proxy, ver nota)
+    const ACTIVITIES = {
+      paddlesurf: {
+        name: '🏄 Paddle Surf',
+        windCaution: 18,        // ≈10 kn (paddlers principiantes ≤10 kn)
+        windThreshold: 28,      // ≈15 kn (rompientes/olas cortas a partir de 15 kn)
+        visibilityThreshold: 5,
+        waveMax: 0.5,           // principiantes <0,5 m
+        waveNoGo: 1.0,
+        offshoreCaution: 10,    // viento de tierra a mar: ≈5 kn
+        offshoreNoGo: 18,       // ≈10 kn offshore: peligroso para paddlers
+        waterCaution: 16, waterNoGo: 12,  // agua <16 °C: neopreno grueso; <12 °C: no apto
+        info: 'Ideal: viento <18 km/h (≈10 kn), oleaje <0,5 m, visibilidad >5 km · Offshore: precaución >10 km/h, no apto >18 km/h · Precaución: viento 18–28 km/h u oleaje 0,5–1 m · No apto: viento >28 km/h (≈15 kn) u oleaje >1 m'
+      },
+      windsurf: {
+        name: '🪁 Windsurf',
+        windMin: 22,            // ≈12 kn (planeo con equipo grande)
+        windCaution: 46,        // ≈25 kn (rango intermedio 15–25 kn)
+        windThreshold: 65,      // ≈35 kn
+        visibilityThreshold: 8,
+        waveMax: 2.0,
+        waveNoGo: 3.0,
+        offshoreCaution: 22,    // offshore con viento de planeo: precaución
+        offshoreNoGo: 40,       // offshore fuerte: no apto
+        waterCaution: 14, waterNoGo: 10,
+        info: 'Ideal: viento 22–46 km/h (12–25 kn), oleaje <2 m, visibilidad >8 km · Offshore: precaución >22 km/h, no apto >40 km/h · Precaución: viento <22 o >46 km/h u oleaje 2–3 m · No apto: viento >65 km/h (≈35 kn) u oleaje >3 m'
+      },
+      kitesurf: {
+        name: '🪁🪂 Kite Surf',
+        windMin: 20,            // ≈11 kn (kite grande; principiantes 12–20 kn)
+        windCaution: 46,        // ≈25 kn
+        windThreshold: 65,      // ≈35 kn (experimentados hasta ~40 kn)
+        visibilityThreshold: 8,
+        waveMax: 2.0,
+        waveNoGo: 2.5,
+        waterCaution: 14, waterNoGo: 10,
+        info: 'Ideal: viento 20–46 km/h (11–25 kn), oleaje <2 m, visibilidad >8 km · Precaución: viento <20 o >46 km/h u oleaje 2–2,5 m · No apto: viento >65 km/h (≈35 kn) u oleaje >2,5 m'
+      },
+      buceo: {
+        name: '🤿 Buceo',
+        windCaution: 18,        // ≈10 kn (mar en calma para inmersiones)
+        windThreshold: 35,      // ≈19 kn (inmersiones suelen cancelarse con viento fuerte)
+        visibilityThreshold: 10,
+        waveMax: 0.8,
+        waveNoGo: 1.5,
+        waterCaution: 15, waterNoGo: 10,
+        info: 'Ideal: viento <18 km/h (≈10 kn), oleaje <0,8 m · Precaución: viento 18–35 km/h u oleaje 0,8–1,5 m · No apto: viento >35 km/h u oleaje >1,5 m'
+      },
+      snorkel: {
+        name: '🏊 Snorkel',
+        windCaution: 11,        // ≈6 kn (brisa ligera)
+        windThreshold: 20,      // ≈11 kn
+        visibilityThreshold: 8,
+        waveMax: 0.3,
+        waveNoGo: 0.6,
+        waterCaution: 20, waterNoGo: 16,
+        info: 'Ideal: viento <11 km/h (≈6 kn), oleaje <0,3 m · Precaución: viento 11–20 km/h u oleaje 0,3–0,6 m · No apto: viento >20 km/h u oleaje >0,6 m'
+      },
+      hydrofoil: {
+        name: '🪂 Hydrofoil',
+        windMin: 22,            // ≈12 kn (wingfoil: mínimo práctico 12–15 kn)
+        windCaution: 46,        // ≈25 kn
+        windThreshold: 60,      // ≈32 kn
+        visibilityThreshold: 8,
+        waveMax: 0.5,           // el foil necesita agua plana
+        waveNoGo: 1.0,
+        waterCaution: 14, waterNoGo: 10,
+        info: 'Ideal: viento 22–46 km/h (12–25 kn), oleaje <0,5 m (agua plana), visibilidad >8 km · Precaución: viento <22 o >46 km/h u oleaje 0,5–1 m · No apto: viento >60 km/h (≈32 kn) u oleaje >1 m'
+      }
+    };
+
+    const CONFIG = {
+      refreshInterval: 600000,
+      timezone: 'Europe/Madrid',
+    };
+
+    let currentLocation = null;
+    let currentProvince = null;
+    let currentActivity = 'paddlesurf';
+    let currentRangeDays = 2;
+    let activityStart = 10;
+    let activityEnd = 14;
+    let forecastChart = null;
+    let refreshTimer = null;
+    let currentData = null;
+
+    // === Theme Toggle ===
+    (function () {
+      const t = document.querySelector('[data-theme-toggle]');
+      const r = document.documentElement;
+      let d = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+      r.setAttribute('data-theme', d);
+      t.addEventListener('click', () => {
+        d = d === 'dark' ? 'light' : 'dark';
+        r.setAttribute('data-theme', d);
+        localStorage.setItem('theme', d);
+        if (currentData) renderChart(currentData);
+      });
+    })();
+
+    // === Activity Selection ===
+    function initActivitySelect() {
+      const activitySelect = document.getElementById('activitySelect');
+      activitySelect.addEventListener('change', (e) => {
+        currentActivity = e.target.value;
+        const activity = ACTIVITIES[currentActivity];
+        if (currentData) {
+          loadData();
+        } else {
+          document.getElementById('activityInfo').innerHTML = 
+            `<strong style="color: var(--color-primary);">${activity.name}</strong><br/>
+             <span style="font-size: 0.9em; color: var(--color-text-faint);">Requisitos: ${activity.info}</span>`;
+        }
+      });
+    }
+
+    // === Time Window Selection ===
+    function initTimeWindowSelect() {
+      const timeWindowSelect = document.getElementById('timeWindowSelect');
+      timeWindowSelect.addEventListener('change', (e) => {
+        const [start, end] = e.target.value.split('-');
+        activityStart = parseInt(start.substring(0, 2));
+        activityEnd = parseInt(end.substring(0, 2));
+        
+        const startStr = `${String(activityStart).padStart(2, '0')}:00`;
+        const endStr = `${String(activityEnd).padStart(2, '0')}:00`;
+        document.getElementById('windowTime').textContent = `${startStr} – ${endStr} h`;
+        
+        if (currentData) {
+          renderHourlyTable(currentData);
+          renderCurrent(currentData);
+        }
+      });
+    }
+
+    // === Puntos de salida (calas) ===
+    const LAUNCH_KEY = 'marineMonitor.launchPoints';
+
+    function loadLaunchPoints() {
+      try {
+        const v = JSON.parse(localStorage.getItem(LAUNCH_KEY) || '[]');
+        return Array.isArray(v) ? v : [];
+      } catch (e) { return []; }
+    }
+
+    function saveLaunchPoints(list) {
+      try {
+        localStorage.setItem(LAUNCH_KEY, JSON.stringify(list));
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function isSafeUrl(u) {
+      try {
+        const x = new URL(u);
+        return x.protocol === 'https:' || x.protocol === 'http:';
+      } catch (e) { return false; }
+    }
+
+    function setLaunchMsg(text) {
+      document.getElementById('launchMsg').textContent = text || '';
+    }
+
+    function renderLaunchPoints() {
+      const list = document.getElementById('launchList');
+      const current = currentLocation ? currentLocation.name : null;
+      const points = loadLaunchPoints().slice().sort((a, b) => {
+        const aHere = a.beach === current ? 0 : 1;
+        const bHere = b.beach === current ? 0 : 1;
+        return aHere - bHere;
+      });
+
+      list.textContent = '';
+      if (points.length === 0) {
+        const li = document.createElement('li');
+        li.style.cssText = 'font-size: 0.8rem; color: var(--color-text-muted);';
+        li.textContent = 'Aún no hay puntos de salida guardados.';
+        list.appendChild(li);
+        return;
+      }
+
+      points.forEach((pt) => {
+        const li = document.createElement('li');
+        li.style.cssText = 'padding: 0.6rem 0.75rem; border: 1px solid var(--color-divider); border-radius: var(--radius-md); background: var(--color-surface-2);';
+
+        const head = document.createElement('div');
+        head.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;';
+
+        const title = document.createElement('div');
+        title.style.cssText = 'font-weight: 600; font-size: 0.9rem; color: var(--color-text);';
+        title.textContent = pt.name;
+        head.appendChild(title);
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = 'Eliminar';
+        del.style.cssText = 'padding: 0.2rem 0.5rem; font-size: 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--color-divider); background: transparent; color: var(--color-text-muted); cursor: pointer;';
+        del.addEventListener('click', () => {
+          const rest = loadLaunchPoints().filter((x) => x.id !== pt.id);
+          if (saveLaunchPoints(rest)) renderLaunchPoints();
+          else setLaunchMsg('No se pudo guardar el cambio en este navegador.');
+        });
+        head.appendChild(del);
+        li.appendChild(head);
+
+        const meta = document.createElement('div');
+        meta.style.cssText = 'font-size: 0.75rem; color: var(--color-text-muted); margin-top: 0.2rem;';
+        meta.textContent = pt.beach ? `Playa: ${pt.beach}${pt.beach === current ? ' (seleccionada)' : ''}` : 'Sin playa asociada';
+        li.appendChild(meta);
+
+        if (pt.notes) {
+          const notes = document.createElement('div');
+          notes.style.cssText = 'font-size: 0.8rem; color: var(--color-text); margin-top: 0.3rem;';
+          notes.textContent = pt.notes;
+          li.appendChild(notes);
+        }
+
+        if (pt.url && isSafeUrl(pt.url)) {
+          const link = document.createElement('a');
+          link.href = pt.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Abrir ubicación ↗';
+          link.style.cssText = 'display: inline-block; margin-top: 0.3rem; font-size: 0.8rem; color: var(--color-primary);';
+          li.appendChild(link);
+        }
+
+        list.appendChild(li);
+      });
+    }
+
+    function initLaunchPoints() {
+      document.getElementById('launchAdd').addEventListener('click', () => {
+        const name = document.getElementById('launchName').value.trim();
+        const url = document.getElementById('launchUrl').value.trim();
+        const notes = document.getElementById('launchNotes').value.trim();
+
+        if (!name) { setLaunchMsg('Pon un nombre para el punto de salida.'); return; }
+        if (url && !isSafeUrl(url)) { setLaunchMsg('El enlace no es válido. Debe empezar por https://'); return; }
+
+        const list = loadLaunchPoints();
+        list.push({
+          id: Date.now(),
+          name,
+          url,
+          notes,
+          beach: currentLocation ? currentLocation.name : '',
+        });
+
+        if (!saveLaunchPoints(list)) {
+          setLaunchMsg('No se pudo guardar en este navegador (¿modo privado?).');
+          return;
+        }
+
+        document.getElementById('launchName').value = '';
+        document.getElementById('launchUrl').value = '';
+        document.getElementById('launchNotes').value = '';
+        setLaunchMsg('Punto guardado.');
+        renderLaunchPoints();
+      });
+      renderLaunchPoints();
+    }
+
+    function initRangeSelect() {
+      const rangeSelect = document.getElementById('rangeSelect');
+      rangeSelect.addEventListener('change', (e) => {
+        currentRangeDays = parseInt(e.target.value);
+        if (currentData) {
+          renderChart(currentData);
+          renderHourlyTable(currentData);
+        }
+      });
+    }
+
+    // === Province & Beach Selection ===
+    function initProvinceSelect() {
+      const provinceSelect = document.getElementById('provinceSelect');
+      const beachSelect = document.getElementById('beachSelect');
+
+      provinceSelect.addEventListener('change', (e) => {
+        currentProvince = e.target.value;
+        beachSelect.innerHTML = '<option value="">-- Selecciona playa --</option>';
+        
+        if (currentProvince && LOCATIONS[currentProvince]) {
+          LOCATIONS[currentProvince].forEach(beach => {
+            const option = document.createElement('option');
+            option.value = beach.id;
+            option.textContent = beach.name;
+            beachSelect.appendChild(option);
+          });
+          beachSelect.disabled = false;
+        } else {
+          beachSelect.disabled = true;
+        }
+      });
+
+      beachSelect.addEventListener('change', (e) => {
+        if (e.target.value && currentProvince) {
+          const beach = LOCATIONS[currentProvince].find(b => b.id === e.target.value);
+          if (beach) selectLocation(beach);
+        }
+      });
+    }
+
+    function selectLocation(loc) {
+      currentLocation = loc;
+      document.getElementById('locationName').textContent = loc.name + ' · ' + loc.region;
+      const webcamLink = document.getElementById('webcamLink');
+      if (loc.webcam) { webcamLink.href = loc.webcam; webcamLink.hidden = false; }
+      else { webcamLink.hidden = true; webcamLink.removeAttribute('href'); }
+      document.getElementById('footerLoc').textContent =
+        `${loc.name} (${loc.region}) · ${Math.abs(loc.lat).toFixed(4)}°${loc.lat >= 0 ? 'N' : 'S'}, ${Math.abs(loc.lon).toFixed(4)}°${loc.lon >= 0 ? 'E' : 'W'}`;
+      
+      // Actualizar Windy link
+      document.getElementById('windyLink').href = `https://windy.com/?${loc.lat},${loc.lon},11`;
+      
+      renderLaunchPoints();
+      loadData();
+    }
+
+    // === Helpers ===
+    function degToCompass(deg) {
+      const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+      return dirs[Math.round(deg / 22.5) % 16];
+    }
+
+    function getArrowForDirection(deg) {
+      const arrows = ['↓','↙','←','↖','↑','↗','→','↘','↑','↖','←','↙','↓','↘','→','↗'];
+      return arrows[Math.round(deg / 22.5) % 16];
+    }
+
+    function updateActivityInfo(data) {
+      if (!data || !currentData) return;
+      
+      const activity = ACTIVITIES[currentActivity];
+      const f = data.forecast;
+      const m = data.marine;
+      
+      const wind = f.current?.wind_speed_10m ?? 0;
+      const visibility = (f.current?.visibility ?? 10000) / 1000;
+      const waveHeight = m?.current?.wave_height ?? null;
+      const rainProb = f.current?.precipitation_probability ?? 0;
+      
+      const windDirNow = f.current?.wind_direction_10m;
+      const status = getStatus(wind, visibility, waveHeight, rainProb, windDirNow);
+      
+      let conditionText = '';
+      if (status.level === 'go') {
+        conditionText = `✓ Condiciones ÓPTIMAS para tu deporte`;
+      } else if (status.level === 'caution') {
+        conditionText = `⚠ Condiciones MARGINALES`;
+      } else {
+        conditionText = `✕ Condiciones NO RECOMENDADAS`;
+      }
+      
+      document.getElementById('activityInfo').innerHTML =
+        `<strong style="color: var(--color-primary);">${activity.name}</strong><br/>
+         <span style="font-size: 0.9em;">${conditionText}</span><br/>
+         <span style="font-size: 0.9em; color: var(--color-text-faint);">Requisitos: ${activity.info}</span>`;
+    }
+
+    // Viento respecto a la costa: 'onshore' (de mar a tierra), 'offshore' (de tierra a mar) o 'lateral'
+    function windRelativeToCoast(windFromDeg, seaFacingDeg) {
+      const diff = Math.abs(((windFromDeg - seaFacingDeg + 540) % 360) - 180);
+      if (diff <= 45) return 'onshore';
+      if (diff >= 135) return 'offshore';
+      return 'lateral';
+    }
+
+    function getStatus(wind, visibility, waveHeight, rainProb, windDir, waterTemp) {
+      const activity = ACTIVITIES[currentActivity];
+      const reasons = [];
+      let level = 'go';
+      let incomplete = false;
+      const worsen = (lvl) => {
+        if (lvl === 'no-go' || (lvl === 'caution' && level === 'go')) level = lvl;
+      };
+
+      // Viento
+      if (wind > activity.windThreshold) {
+        worsen('no-go');
+        reasons.push(`Viento ${wind.toFixed(1)} km/h supera el máximo de ${activity.windThreshold} km/h`);
+      } else if (wind > activity.windCaution) {
+        worsen('caution');
+        reasons.push(`Viento ${wind.toFixed(1)} km/h por encima del ideal (${activity.windCaution} km/h)`);
+      } else if (activity.windMin && wind < activity.windMin) {
+        worsen('caution');
+        reasons.push(`Viento ${wind.toFixed(1)} km/h por debajo del mínimo (${activity.windMin} km/h)`);
+      }
+
+      // Viento offshore (de tierra a mar): solo si la actividad lo define y la playa tiene orientación
+      const facing = currentLocation?.seaFacing;
+      if (activity.offshoreNoGo !== undefined && facing !== undefined && windDir !== undefined) {
+        if (windRelativeToCoast(windDir, facing) === 'offshore') {
+          if (wind > activity.offshoreNoGo) {
+            worsen('no-go');
+            reasons.push(`Viento offshore ${wind.toFixed(1)} km/h (de tierra a mar): no apto por encima de ${activity.offshoreNoGo} km/h`);
+          } else if (wind > activity.offshoreCaution) {
+            worsen('caution');
+            reasons.push(`Viento offshore ${wind.toFixed(1)} km/h (de tierra a mar): precaución por encima de ${activity.offshoreCaution} km/h`);
+          }
+        }
+      }
+
+      // Visibilidad
+      if (visibility < activity.visibilityThreshold) {
+        worsen('no-go');
+        reasons.push(`Visibilidad ${visibility.toFixed(1)} km por debajo de ${activity.visibilityThreshold} km`);
+      }
+
+      // Oleaje (si falta el dato, la evaluación queda incompleta; no se supone oleaje cero)
+      if (waveHeight === null || waveHeight === undefined || Number.isNaN(waveHeight)) {
+        incomplete = true;
+        reasons.push('Falta el dato de oleaje (API marina no disponible)');
+      } else if (waveHeight > activity.waveNoGo) {
+        worsen('no-go');
+        reasons.push(`Oleaje ${waveHeight.toFixed(1)} m supera el máximo de ${activity.waveNoGo} m`);
+      } else if (waveHeight > activity.waveMax) {
+        worsen('caution');
+        reasons.push(`Oleaje ${waveHeight.toFixed(1)} m por encima del ideal (${activity.waveMax} m)`);
+      }
+
+      // Temperatura del agua (dato opcional: si falta, no altera el semáforo)
+      if (waterTemp !== null && waterTemp !== undefined && activity.waterNoGo !== undefined) {
+        if (waterTemp < activity.waterNoGo) {
+          worsen('no-go');
+          reasons.push(`Agua ${waterTemp.toFixed(1)} °C por debajo del mínimo seguro (${activity.waterNoGo} °C)`);
+        } else if (waterTemp < activity.waterCaution) {
+          worsen('caution');
+          reasons.push(`Agua ${waterTemp.toFixed(1)} °C fría: precaución por debajo de ${activity.waterCaution} °C`);
+        }
+      }
+
+      // Lluvia
+      if (rainProb > 60) {
+        worsen('caution');
+        reasons.push(`Alta probabilidad de lluvia (${rainProb}%)`);
+      }
+
+      return { level, reasons, incomplete };
+    }
+
+    function getStatusInfo(level) {
+      const name = ACTIVITIES[currentActivity].name.split(' ').slice(1).join(' ');
+      if (level === 'go') return { title: 'Condiciones Aptas', detail: `Buenas condiciones para ${name.toLowerCase()}` };
+      if (level === 'caution') return { title: 'Precaución', detail: 'Condiciones marginales, evalúa antes de salir' };
+      return { title: 'No Recomendable', detail: `Condiciones adversas para ${name.toLowerCase()}` };
+    }
+
+    function getStatusIcon(level) {
+      if (level === 'go') return '✓';
+      if (level === 'caution') return '!';
+      return '✕';
+    }
+
+    function isNowInActivityWindow() {
+      const h = new Date().getHours();
+      return h >= activityStart && h <= activityEnd;
+    }
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // === URL Builders ===
+    function buildForecastUrl(loc) {
+      return `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}` +
+        `&current=wind_speed_10m,wind_direction_10m,precipitation_probability,visibility` +
+        `&hourly=wind_speed_10m,wind_direction_10m,precipitation_probability,visibility` +
+        `&timezone=${CONFIG.timezone}`;
+    }
+
+    function buildMarineUrl(loc) {
+      return `https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lon}` +
+        `&current=wave_height,wave_period` +
+        `&hourly=wave_height,wave_period` +
+        `&timezone=${CONFIG.timezone}`;
+    }
+
+    function buildSeaTempUrl(loc) {
+      return `https://marine-api.open-meteo.com/v1/marine?latitude=${loc.lat}&longitude=${loc.lon}` +
+        `&current=sea_surface_temperature` +
+        `&hourly=sea_surface_temperature` +
+        `&timezone=${CONFIG.timezone}`;
+    }
+
+    // === Data Fetching ===
+    async function fetchAllData() {
+      if (!currentLocation) return null;
+      const getJson = (url) => fetch(url).then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      });
+      const [fRes, mRes, tRes] = await Promise.allSettled([
+        getJson(buildForecastUrl(currentLocation)),
+        getJson(buildMarineUrl(currentLocation)),
+        getJson(buildSeaTempUrl(currentLocation)),
+      ]);
+      // La previsión de viento es imprescindible; si falla, no hay evaluación
+      if (fRes.status !== 'fulfilled') {
+        console.error('Previsión meteorológica no disponible:', fRes.reason);
+        throw fRes.reason;
+      }
+      // El oleaje es opcional: si falla, se conservan el resto de datos
+      let marine = null;
+      let marineError = null;
+      if (mRes.status === 'fulfilled') {
+        marine = mRes.value;
+      } else {
+        marineError = (mRes.reason && mRes.reason.message) || 'error';
+        console.warn('Oleaje no disponible:', mRes.reason);
+      }
+      // La temperatura del agua también es opcional
+      const seaTemp = tRes.status === 'fulfilled' ? (tRes.value?.current?.sea_surface_temperature ?? null) : null;
+      const seaTempHourly = tRes.status === 'fulfilled' ? (tRes.value?.hourly?.sea_surface_temperature ?? null) : null;
+      if (tRes.status !== 'fulfilled') console.warn('Temperatura del agua no disponible:', tRes.reason);
+      return { forecast: fRes.value, marine, marineError, seaTemp, seaTempHourly, fetchedAt: new Date() };
+    }
+
+    // === Rendering ===
+    function renderCurrent(data) {
+      const f = data.forecast;
+      const m = data.marine;
+
+      const wind = f.current?.wind_speed_10m ?? 0;
+      const windDir = f.current?.wind_direction_10m ?? 0;
+      const rainProb = f.current?.precipitation_probability ?? 0;
+      const visibility = (f.current?.visibility ?? 10000) / 1000;
+      const waveHeight = m?.current?.wave_height ?? null;
+      const wavePeriod = m?.current?.wave_period ?? null;
+      const seaTemp = data.seaTemp;
+      document.getElementById('waterTemp').textContent = seaTemp === null || seaTemp === undefined ? '—' : seaTemp.toFixed(1);
+
+      const status = getStatus(wind, visibility, waveHeight, rainProb, windDir, seaTemp);
+      const statusInfo = getStatusInfo(status.level);
+
+      const banner = document.getElementById('statusBanner');
+      banner.className = `status-banner status-${status.incomplete ? 'caution' : status.level}`;
+      
+      // Título
+      document.getElementById('statusTitle').textContent = status.incomplete ? 'Evaluación incompleta' : statusInfo.title;
+      
+      // Timestamp y rango de validez
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      const diasText = currentRangeDays === 1 ? '24h' : `${currentRangeDays} días`;
+      document.getElementById('statusTimestamp').textContent = 
+        `✓ CONDICIONES ACTUALES | Válido AHORA (${timeStr}) | Pronóstico próximos ${diasText}`;
+      
+      // Detalle con razones específicas
+      const reasonsText = status.reasons.length > 0 ? status.reasons.join(' • ') : statusInfo.detail;
+      document.getElementById('statusDetail').textContent = reasonsText;
+      
+      // Razones técnicas detalladas
+      const technicalReasons = [];
+      const activity = ACTIVITIES[currentActivity];
+      technicalReasons.push(`Viento ${wind.toFixed(1)} km/h (ideal ≤${activity.windCaution}, máx ${activity.windThreshold})`);
+      technicalReasons.push(`Visibilidad ${visibility.toFixed(1)} km (mín ${activity.visibilityThreshold})`);
+      technicalReasons.push(seaTemp === null || seaTemp === undefined ? 'Agua: sin datos' : `Agua ${seaTemp.toFixed(1)} °C (precaución <${activity.waterCaution} °C, no apto <${activity.waterNoGo} °C)`);
+      technicalReasons.push(waveHeight === null ? 'Oleaje: sin datos' : `Oleaje ${waveHeight.toFixed(1)} m (ideal ≤${activity.waveMax}, máx ${activity.waveNoGo})`);
+      
+      document.getElementById('statusReasons').textContent = 
+        technicalReasons.length > 0 ? `Detalles: ${technicalReasons.join(' | ')}` : '';
+      
+      document.getElementById('statusIcon').textContent = status.incomplete ? '!' : getStatusIcon(status.level);
+
+      document.getElementById('windSpeed').textContent = wind.toFixed(1);
+      document.getElementById('windDir').textContent = `Dir: ${degToCompass(windDir)}`;
+      document.getElementById('windDirArrow').textContent = getArrowForDirection(windDir);
+      document.getElementById('cardWind').classList.toggle('alert', wind > ACTIVITIES[currentActivity].windCaution);
+
+      document.getElementById('waveHeight').textContent = waveHeight === null ? '—' : waveHeight.toFixed(1);
+      document.getElementById('wavePeriod').textContent = wavePeriod === null ? 'Periodo: —' : `Periodo: ${wavePeriod.toFixed(1)} s`;
+      document.getElementById('cardWave').classList.toggle('alert', waveHeight !== null && waveHeight > ACTIVITIES[currentActivity].waveMax);
+
+      document.getElementById('rainProb').textContent = rainProb;
+      document.getElementById('rainBarFill').style.width = `${rainProb}%`;
+      document.getElementById('cardRain').classList.toggle('alert', rainProb > 60);
+
+      const visDisplay = visibility >= 10 ? visibility.toFixed(0) : visibility.toFixed(1);
+      document.getElementById('visibility').textContent = visDisplay;
+      document.getElementById('visStatus').textContent =
+        visibility >= ACTIVITIES[currentActivity].visibilityThreshold ? 'Adecuada' : 'Baja';
+      document.getElementById('cardVis').classList.toggle('alert', visibility < ACTIVITIES[currentActivity].visibilityThreshold);
+
+      const inWindow = isNowInActivityWindow();
+      const ws = document.getElementById('windowStatus');
+      ws.textContent = inWindow ? 'En curso' : 'Fuera de franja';
+      ws.className = `window-status${inWindow ? ' active' : ''}`;
+      
+      // Actualizar banner de actividad dinámicamente
+      updateActivityInfo(data);
+    }
+
+    function renderChart(data) {
+      const f = data.forecast;
+      const m = data.marine;
+      const ctx = document.getElementById('forecastChart').getContext('2d');
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? '#7a92a0' : '#5a7180';
+      const gridColor = isDark ? '#1f3040' : '#eef2f5';
+
+      const hoursToShow = currentRangeDays * 24;
+      const hours = f.hourly.time.slice(0, hoursToShow);
+      const labels = hours.map(t => {
+        const d = new Date(t);
+        return d.toLocaleString('es-ES', { hour: '2-digit', day: '2-digit', month: '2-digit' });
+      });
+
+      const windData = f.hourly.wind_speed_10m.slice(0, hoursToShow);
+      const visData = f.hourly.visibility.slice(0, hoursToShow).map(v => v / 1000);
+      const rainData = f.hourly.precipitation_probability.slice(0, hoursToShow);
+      const waveData = m ? m.hourly.wave_height.slice(0, hoursToShow) : hours.map(() => null);
+      const waterData = data.seaTempHourly ? data.seaTempHourly.slice(0, hoursToShow) : hours.map(() => null);
+
+      if (forecastChart) forecastChart.destroy();
+
+      forecastChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Viento (km/h)', data: windData, borderColor: getCssVar('--color-wind'), backgroundColor: 'transparent', yAxisID: 'y', tension: 0.3, pointRadius: 0, pointHoverRadius: 5, borderWidth: 2.5 },
+            { label: 'Oleaje (m)', data: waveData, borderColor: getCssVar('--color-wave'), backgroundColor: 'transparent', yAxisID: 'y1', tension: 0.3, pointRadius: 0, pointHoverRadius: 5, borderWidth: 2 },
+            { label: 'Precip. (%)', data: rainData, borderColor: getCssVar('--color-rain'), backgroundColor: 'transparent', yAxisID: 'y2', tension: 0.3, pointRadius: 0, pointHoverRadius: 5, borderWidth: 2 },
+            { label: 'Visib. (km)', data: visData, borderColor: getCssVar('--color-vis'), backgroundColor: 'transparent', yAxisID: 'y1', tension: 0.3, pointRadius: 0, pointHoverRadius: 5, borderWidth: 2 },
+            { label: 'Agua (°C)', data: waterData, borderColor: '#0ea5a4', backgroundColor: 'transparent', yAxisID: 'y3', tension: 0.3, pointRadius: 0, pointHoverRadius: 5, borderWidth: 2, borderDash: [6, 4] },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? '#14222b' : '#ffffff',
+              titleColor: isDark ? '#d8e4ea' : '#1a2730',
+              bodyColor: isDark ? '#7a92a0' : '#5a7180',
+              borderColor: isDark ? '#2a3f50' : '#cdd8df',
+              borderWidth: 1, padding: 10, cornerRadius: 8,
+            },
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 12 }, grid: { color: gridColor } },
+            y: { type: 'linear', position: 'left', title: { display: true, text: 'Viento km/h', color: textColor, font: { size: 10 } }, ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor }, suggestedMax: 25 },
+            y1: { type: 'linear', position: 'right', title: { display: true, text: 'Oleaje m / Visib. km', color: textColor, font: { size: 10 } }, ticks: { color: textColor, font: { size: 10 } }, grid: { drawOnChartArea: false }, suggestedMax: 15 },
+            y2: { type: 'linear', position: 'right', min: 0, max: 100, ticks: { display: false }, grid: { drawOnChartArea: false } },
+            y3: { type: 'linear', position: 'right', title: { display: true, text: 'Agua °C', color: textColor, font: { size: 10 } }, ticks: { color: textColor, font: { size: 10 } }, grid: { drawOnChartArea: false }, suggestedMin: 8, suggestedMax: 30 },
+          },
+        },
+      });
+    }
+
+    // === Mejores franjas del rango elegido ===
+    function renderBestWindows(data) {
+      const box = document.getElementById('bestWindowsList');
+      if (!box) return;
+      box.textContent = '';
+      if (!data || !data.forecast) return;
+
+      const f = data.forecast;
+      const m = data.marine;
+      const now = new Date();
+      const limit = new Date(now.getTime() + currentRangeDays * 24 * 3600 * 1000);
+      const activity = ACTIVITIES[currentActivity];
+      // Centro del rango ideal de viento (criterio de desempate)
+      const mid = activity.windMin ? (activity.windMin + activity.windCaution) / 2 : activity.windCaution / 2;
+      const rankOf = { go: 0, caution: 1, 'no-go': 2 };
+
+      const candidates = [];
+      for (let i = 0; i < f.hourly.time.length; i++) {
+        const d = new Date(f.hourly.time[i]);
+        if (d < now || d > limit) continue;
+        const h = d.getHours();
+        if (h < activityStart || h > activityEnd) continue;
+        const wind = f.hourly.wind_speed_10m[i];
+        const vis = f.hourly.visibility[i] / 1000;
+        const rain = f.hourly.precipitation_probability[i];
+        const wave = m ? m.hourly.wave_height[i] : null;
+        const status = getStatus(wind, vis, wave, rain, f.hourly.wind_direction_10m[i]);
+        candidates.push({
+          d, wind, status,
+          rank: status.incomplete ? 3 : rankOf[status.level],
+          dist: Math.abs(wind - mid),
+        });
+      }
+
+      candidates.sort((a, b) => a.rank - b.rank || a.dist - b.dist);
+      const top = candidates.filter(c => c.rank < 3).slice(0, 3);
+
+      if (!m) {
+        appendNote(box, 'Sin datos de oleaje: no se pueden ordenar las franjas.');
+        return;
+      }
+      if (top.length === 0) {
+        appendNote(box, 'Ninguna hora del rango cumple los criterios de esta actividad.');
+        return;
+      }
+
+      top.forEach((c) => {
+        const li = document.createElement('li');
+        li.style.cssText = 'padding: 0.5rem 0.75rem; border: 1px solid var(--color-divider); border-radius: var(--radius-md); font-size: 0.85rem;';
+        const when = c.d.toLocaleString('es-ES', { weekday: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const label = c.status.level === 'go' ? 'Apto' : c.status.level === 'caution' ? 'Precaución' : 'No apto';
+        const head = document.createElement('div');
+        head.style.fontWeight = '600';
+        head.textContent = `${when} · ${label}`;
+        li.appendChild(head);
+        const why = document.createElement('div');
+        why.style.cssText = 'font-size: 0.78rem; color: var(--color-text-muted); margin-top: 0.2rem;';
+        why.textContent = c.status.reasons.length ? c.status.reasons[0] : 'Sin factores de penalización en esta hora';
+        li.appendChild(why);
+        box.appendChild(li);
+      });
+    }
+
+    function appendNote(box, text) {
+      const li = document.createElement('li');
+      li.style.cssText = 'font-size: 0.8rem; color: var(--color-text-muted);';
+      li.textContent = text;
+      box.appendChild(li);
+    }
+
+    function renderHourlyTable(data) {
+      renderBestWindows(data);
+      const f = data.forecast;
+      const m = data.marine;
+      const tbody = document.getElementById('hourlyTableBody');
+      tbody.innerHTML = '';
+
+      const now = new Date();
+      let count = 0;
+      const hoursToShow = currentRangeDays * 24;
+      const limitTime = new Date(now.getTime() + hoursToShow * 60 * 60 * 1000);
+      
+      for (let i = 0; i < f.hourly.time.length; i++) {
+        const d = new Date(f.hourly.time[i]);
+        const h = d.getHours();
+        if (h >= activityStart && h <= activityEnd) {
+          if (d >= now || (d.getDate() === now.getDate() && d.getHours() === now.getHours())) {
+            if (d <= limitTime) {
+              const wind = f.hourly.wind_speed_10m[i];
+              const windDir = f.hourly.wind_direction_10m[i];
+              const vis = f.hourly.visibility[i] / 1000;
+              const rain = f.hourly.precipitation_probability[i];
+              const wave = m ? m.hourly.wave_height[i] : null;
+              const period = m ? m.hourly.wave_period[i] : null;
+
+              const status = getStatus(wind, vis, wave, rain, windDir);
+              const badgeClass = status.incomplete ? 'badge-caution' : (status.level === 'go' ? 'badge-go' : status.level === 'caution' ? 'badge-caution' : 'badge-no-go');
+              const badgeText = status.incomplete ? 'Incompleta' : (status.level === 'go' ? 'Apto' : status.level === 'caution' ? 'Precaución' : 'No apto');
+
+              const timeLabel = d.toLocaleString('es-ES', { weekday: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+              const row = document.createElement('tr');
+              if (d.getDate() === now.getDate() && h === now.getHours()) row.className = 'row-highlight';
+              row.innerHTML = `
+                <td>${timeLabel}</td>
+                <td>${wind.toFixed(1)}</td>
+                <td>${getArrowForDirection(windDir)} ${degToCompass(windDir)}</td>
+                <td>${wave === null ? '—' : wave.toFixed(1) + ' m'}</td>
+                <td>${data.seaTempHourly && data.seaTempHourly[i] != null ? data.seaTempHourly[i].toFixed(1) + ' °C' : '—'}</td>
+                <td>${period === null ? '—' : period.toFixed(1) + ' s'}</td>
+                <td>${rain}%</td>
+                <td>${vis >= 10 ? vis.toFixed(0) : vis.toFixed(1)}</td>
+                <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+              `;
+              tbody.appendChild(row);
+              count++;
+            }
+          }
+        }
+      }
+
+      if (count === 0) {
+        const diasText = currentRangeDays === 1 ? '24h' : `${currentRangeDays} días`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:1.5rem;color:var(--color-text-muted)">No hay horas de actividad en los próximos ${diasText}</td></tr>`;
+      }
+    }
+
+    function updateLastUpdate() {
+      const time = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('lastUpdate').textContent = `Actualizado: ${time}`;
+    }
+
+    // === Main ===
+    async function loadData() {
+      const app = document.querySelector('.app');
+      app.classList.add('loading');
+      try {
+        const fresh = await fetchAllData();
+        if (fresh) {
+          currentData = fresh;
+          renderCurrent(currentData);
+          renderChart(currentData);
+          renderHourlyTable(currentData);
+          updateLastUpdate();
+        }
+      } catch (err) {
+        console.error('Error fetching data:', err);
+        if (currentData) {
+          const hora = currentData.fetchedAt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+          document.getElementById('statusDetail').textContent =
+            `No se pudo actualizar. Mostrando datos de las ${hora} (desactualizados).`;
+        } else {
+          document.getElementById('statusTitle').textContent = 'Error de conexión';
+          document.getElementById('statusDetail').textContent = 'No se pudo obtener la previsión meteorológica. Reintentando…';
+        }
+      } finally {
+        app.classList.remove('loading');
+      }
+    }
+
+    // Init
+    document.addEventListener('DOMContentLoaded', () => {
+      initActivitySelect();
+      initProvinceSelect();
+      initTimeWindowSelect();
+      initRangeSelect();
+      initLaunchPoints();
+    });
+  </script>
+  <script>
+    // === Landing: rutas por hash, idioma e interacciones (sin backend) ===
+    const LP_I18N = {
+      es: {
+        nav_features: 'Funcionalidades', nav_activities: 'Actividades', nav_routes: 'Rutas',
+        login: 'Iniciar sesión', cta_beta: 'Solicitar acceso beta', cta_explore: 'Explorar Marine Monitor',
+        hero_eyebrow: 'Costa mediterránea · Previsión marina',
+        hero_title: 'El mar, en el momento adecuado',
+        hero_sub: 'Descubre las mejores ventanas meteorológicas para tus actividades acuáticas. Consulta el viento, el oleaje y las condiciones previstas antes de preparar tu próxima salida.',
+        hero_note: 'Diseñado para explorar y disfrutar del Mediterráneo con más información.',
+        demo_tag: 'Demostración', demo_wind: 'Viento', demo_wave: 'Altura de ola', demo_period: 'Periodo', demo_activity: 'Actividad',
+        med_title: 'Cada salida empieza mucho antes de entrar al agua',
+        med_text: 'El viento, el oleaje y la orientación de la costa pueden transformar una jornada. Marine Monitor reúne información meteorológica y marina para ayudarte a comparar condiciones y planificar tus actividades.',
+        med_link: 'Ver las funcionalidades del dashboard',
+        window_title: 'Encuentra tu ventana', window_sub: 'Cómo funciona el motor de evaluación.',
+        step1: 'Selecciona una actividad.', step2: 'Elige una playa o punto de salida.', step3: 'Consulta el viento y el oleaje.',
+        step4: 'Compara las franjas horarias.', step5: 'Revisa las condiciones y sus limitaciones.',
+        demo_caption: 'Ilustración sin datos reales.',
+        window_disclaimer: 'Las recomendaciones son orientativas y dependen de la disponibilidad y calidad de los datos.',
+        act_title: 'Actividades', act_sub: 'Cada deporte tiene sus propios factores. Los criterios son orientativos.',
+        act_paddle_name: 'Paddle Surf', act_paddle_desc: 'Viento suave, oleaje corto y buena visibilidad.', act_paddle_factors: 'Viento, oleaje, visibilidad y viento offshore.',
+        act_windsurf_name: 'Windsurf', act_windsurf_desc: 'Viento sostenido para planear.', act_windsurf_factors: 'Viento, oleaje, visibilidad y viento offshore.',
+        act_kite_name: 'Kite Surf', act_kite_desc: 'Viento constante y espacio libre.', act_kite_factors: 'Viento, oleaje y visibilidad.',
+        act_buceo_name: 'Buceo', act_buceo_desc: 'Mar en calma y superficie tranquila.', act_buceo_factors: 'Viento y oleaje. La claridad del agua no se mide aquí.',
+        act_snorkel_name: 'Snorkel', act_snorkel_desc: 'Agua tranquila y poco oleaje.', act_snorkel_factors: 'Viento, oleaje y visibilidad.',
+        act_hydrofoil_name: 'Hydrofoil', act_hydrofoil_desc: 'Agua plana y viento estable.', act_hydrofoil_factors: 'Viento y oleaje.',
+        routes_title: 'Tus próximos puntos de partida',
+        routes_text: 'Organiza tus rutas, guarda tus caladeros favoritos y consulta los puntos compartidos por la comunidad autorizada.',
+        route_ex1_name: 'Ruta de ejemplo: Paddle Surf', route_ex1_desc: 'Punto de salida, enlace a Google Maps y notas de acceso.',
+        route_ex2_name: 'Ruta de ejemplo: Snorkel', route_ex2_desc: 'Caladeros guardados y condiciones preferidas.',
+        routes_disc: 'Las rutas no son navegación certificada. No garantizamos que los puntos de salida estén autorizados o sean seguros.',
+        adv_title: 'Ventajas', adv1: 'Previsión meteorológica y marina.', adv2: 'Evaluación adaptada a cada actividad.', adv3: 'Comparación de franjas horarias.',
+        adv4: 'Playas y puntos de salida.', adv5: 'Rutas personales y compartidas.', adv6: 'Interfaz en español e inglés.',
+        beta_title: 'Sé de los primeros en explorar Marine Monitor', beta_main: 'Prueba en versión Beta gratis por tiempo limitado',
+        beta_sub: 'Solicita acceso y descubre una nueva forma de consultar las condiciones del Mediterráneo antes de tu próxima salida.',
+        form_name: 'Nombre', form_surname: 'Apellidos', form_phone: 'Móvil', form_email: 'Email',
+        form_privacy: 'He leído y acepto la política de privacidad.', form_submit: 'Solicitar acceso beta',
+        form_pending: 'El envío de solicitudes todavía no está configurado, así que no es posible enviarla. No se mostrará confirmación hasta que el registro se complete.',
+        form_info: 'El acceso requiere aprobación; no es inmediato.',
+        login_pending: 'El inicio de sesión todavía no está configurado.',
+        footer_desc: 'Información meteorológica y marina para deportes acuáticos en el Mediterráneo.',
+        footer_sources: 'Fuentes meteorológicas: Open-Meteo',
+        footer_legal: 'Aviso legal', footer_terms: 'Condiciones de uso', footer_privacy: 'Política de privacidad',
+        footer_cookies: 'Política de cookies', footer_contact: 'Contacto',
+        legal_pending: 'Texto pendiente de revisión legal.',
+        footer_warning: 'Las previsiones y recomendaciones son orientativas y no garantizan condiciones seguras. Comprueba siempre el estado real del mar y las alertas oficiales.',
+        back_home: '← Inicio'
+      },
+      en: {
+        nav_features: 'Features', nav_activities: 'Activities', nav_routes: 'Routes',
+        login: 'Log in', cta_beta: 'Request beta access', cta_explore: 'Explore Marine Monitor',
+        hero_eyebrow: 'Mediterranean coast · Marine forecast',
+        hero_title: 'The sea, at the right moment',
+        hero_sub: 'Discover the best weather windows for your water activities. Check wind, swell and forecast conditions before planning your next trip.',
+        hero_note: 'Designed to explore and enjoy the Mediterranean with more information.',
+        demo_tag: 'Demo', demo_wind: 'Wind', demo_wave: 'Wave height', demo_period: 'Period', demo_activity: 'Activity',
+        med_title: 'Every trip starts long before you enter the water',
+        med_text: 'Wind, swell and the orientation of the coast can change a whole day. Marine Monitor brings together weather and marine information to help you compare conditions and plan your activities.',
+        med_link: 'See the dashboard features',
+        window_title: 'Find your window', window_sub: 'How the evaluation engine works.',
+        step1: 'Select an activity.', step2: 'Choose a beach or launch point.', step3: 'Check wind and swell.',
+        step4: 'Compare time windows.', step5: 'Review conditions and their limits.',
+        demo_caption: 'Illustration, not real data.',
+        window_disclaimer: 'Recommendations are indicative and depend on data availability and quality.',
+        act_title: 'Activities', act_sub: 'Each sport has its own factors. The criteria are guidelines.',
+        act_paddle_name: 'Paddle Surf', act_paddle_desc: 'Light wind, short swell and good visibility.', act_paddle_factors: 'Wind, swell, visibility and offshore wind.',
+        act_windsurf_name: 'Windsurf', act_windsurf_desc: 'Steady wind for planing.', act_windsurf_factors: 'Wind, swell, visibility and offshore wind.',
+        act_kite_name: 'Kite Surf', act_kite_desc: 'Steady wind and open space.', act_kite_factors: 'Wind, swell and visibility.',
+        act_buceo_name: 'Diving', act_buceo_desc: 'Calm sea and a quiet surface.', act_buceo_factors: 'Wind and swell. Water clarity is not measured here.',
+        act_snorkel_name: 'Snorkel', act_snorkel_desc: 'Calm water and little swell.', act_snorkel_factors: 'Wind, swell and visibility.',
+        act_hydrofoil_name: 'Hydrofoil', act_hydrofoil_desc: 'Flat water and steady wind.', act_hydrofoil_factors: 'Wind and swell.',
+        routes_title: 'Your next starting points',
+        routes_text: 'Organise your routes, save favourite launch spots and view points shared by the authorised community.',
+        route_ex1_name: 'Example route: Paddle Surf', route_ex1_desc: 'Launch point, Google Maps link and access notes.',
+        route_ex2_name: 'Example route: Snorkel', route_ex2_desc: 'Saved launch spots and preferred conditions.',
+        routes_disc: 'Routes are not certified navigation. We do not guarantee that launch points are authorised or safe.',
+        adv_title: 'Advantages', adv1: 'Weather and marine forecast.', adv2: 'Evaluation adapted to each activity.', adv3: 'Comparison of time windows.',
+        adv4: 'Beaches and launch points.', adv5: 'Personal and shared routes.', adv6: 'Interface in Spanish and English.',
+        beta_title: 'Be among the first to explore Marine Monitor', beta_main: 'Try the beta for free for a limited time',
+        beta_sub: 'Request access and discover a new way to check Mediterranean conditions.',
+        form_name: 'First name', form_surname: 'Last name', form_phone: 'Mobile', form_email: 'Email',
+        form_privacy: 'I have read and accept the privacy policy.', form_submit: 'Request beta access',
+        form_pending: 'Request submission is not configured yet, so it cannot be sent. No confirmation will be shown until registration is complete.',
+        form_info: 'Access requires approval; it is not immediate.',
+        login_pending: 'Log-in is not configured yet.',
+        footer_desc: 'Weather and marine information for water sports in the Mediterranean.',
+        footer_sources: 'Weather sources: Open-Meteo',
+        footer_legal: 'Legal notice', footer_terms: 'Terms of use', footer_privacy: 'Privacy policy',
+        footer_cookies: 'Cookie policy', footer_contact: 'Contact',
+        legal_pending: 'Text pending legal review.',
+        footer_warning: 'Forecasts and recommendations are indicative and do not guarantee safe conditions. Always check the actual sea state and official warnings.',
+        back_home: '← Home'
+      }
+    };
+
+    let lpLang = 'es';
+    try { lpLang = localStorage.getItem('mm.lang') === 'en' ? 'en' : 'es'; } catch (e) {}
+
+    function applyLang(l) {
+      lpLang = l === 'en' ? 'en' : 'es';
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const v = LP_I18N[lpLang][el.getAttribute('data-i18n')];
+        if (v !== undefined) el.textContent = v;
+      });
+      document.querySelectorAll('[data-lang]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.lang === lpLang));
+      });
+      try { localStorage.setItem('mm.lang', lpLang); } catch (e) {}
+    }
+
+    // === Versión ===
+    // Un solo sitio donde cambiarla. Se pinta en el pie de la app y en
+    // administración, para saber siempre qué copia se está usando.
+    const VERSION = '2.6';
+    const VERSION_FECHA = '13 dic 2026';
+
+    // === Acceso (Supabase) ===
+    const SUPABASE_URL = 'https://lbecarjhflabsklyhyfa.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Rz07pChK4Tkli4diu8ya4g_F1-DrXgk';
+    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+    async function getProfile() {
+      if (!sb) return null;
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return null;
+      const { data, error } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+      return error ? null : data;
+    }
+
+    function setView(name) {
+      document.body.classList.toggle('view-app', name === 'app');
+      document.body.classList.toggle('view-admin', name === 'admin');
+      document.body.classList.toggle('view-landing', name === 'landing');
+      if (name === 'app') window.dispatchEvent(new Event('resize')); // Chart.js recalcula tamaño al mostrarse
+    }
+
+    function landingMsg(text) {
+      document.getElementById('loginMsg').textContent = text;
+    }
+
+    function backToLanding(text) {
+      history.replaceState(null, '', location.pathname);
+      landingMsg(text);
+      setView('landing');
+    }
+
+    /* El panel de condiciones no consulta la base de datos: los datos salen de
+       Open-Meteo, que es público. Así que cualquiera puede verlo sin cuenta y no
+       se expone nada de nadie. La cuenta se pide para guardar, no para mirar.
+       Administración sigue cerrada con llave. */
+    async function routeView() {
+      const hash = location.hash;
+      if (hash !== '#app' && hash !== '#admin') { setView('landing'); return; }
+
+      let profile = null;
+      try { profile = await getProfile(); }
+      catch { profile = null; }   // sin red no se castiga al visitante: entra en prueba
+
+      if (hash === '#admin') {
+        if (!profile) return backToLanding('Inicia sesión para acceder.');
+        if (profile.role !== 'admin') return backToLanding('Esta sección es solo para administradores.');
+        setView('admin');
+        loadAdminList();
+        return;
+      }
+
+      const aprobado = !!profile && profile.status === 'approved';
+      pintaAcceso(profile, aprobado);
+      setView('app');
+    }
+
+    /* Pone la app en modo prueba o completo, y ajusta el botón de la cabecera */
+    function pintaAcceso(profile, aprobado) {
+      document.body.classList.toggle('es-demo', !aprobado);
+
+      const texto = document.getElementById('demoText');
+      if (texto) {
+        texto.innerHTML = profile && profile.status === 'pending'
+          ? '<strong>Tu solicitud está pendiente.</strong> Mientras tanto puedes usar el panel con normalidad; en cuanto la aprobemos podrás guardar rutas y favoritos.'
+          : '<strong>Versión de prueba.</strong> Estás viendo las condiciones reales de las 18 playas. Para guardar tus rutas y puntos favoritos hace falta una cuenta.';
+      }
+      const cta = document.getElementById('demoCta');
+      if (cta) cta.hidden = !!profile;   // si ya tiene cuenta, no se le pide otra
+
+      const boton = document.getElementById('appAccess');
+      if (boton) {
+        boton.textContent = profile ? 'Cerrar sesión' : 'Iniciar sesión';
+        boton.dataset.accion = profile ? 'salir' : 'entrar';
+      }
+    }
+
+    /* La versión, en el pie de la app y en administración */
+    function pintaVersion() {
+      const v = `Versión ${VERSION} · ${VERSION_FECHA}`;
+      const pie = document.getElementById('appVersion');
+      if (pie) pie.textContent = v;
+      const admin = document.getElementById('adminTitle');
+      if (admin && !admin.dataset.conVersion) {
+        const s = document.createElement('small');
+        s.className = 'app-version';
+        s.style.marginLeft = '0.6rem';
+        s.textContent = v;
+        admin.append(s);
+        admin.dataset.conVersion = '1';
+      }
+    }
+    pintaVersion();
+
+    /* Botón de la cabecera: entrar o salir, según haya sesión */
+    document.getElementById('appAccess').addEventListener('click', async () => {
+      const b = document.getElementById('appAccess');
+      if (b.dataset.accion === 'salir') {
+        if (sb) await sb.auth.signOut();
+        location.hash = '';
+        routeView();
+        return;
+      }
+      // Sin sesión: a la portada, derecho al formulario de acceso
+      location.hash = '';
+      setView('landing');
+      setTimeout(() => {
+        const campo = document.querySelector('#loginForm input[name=email]');
+        document.getElementById('loginForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        campo?.focus();
+      }, 60);
+    });
+
+    /* «Solicitar acceso» desde la barra de prueba lleva al alta, que vive en #beta */
+    document.getElementById('demoCta').addEventListener('click', (e) => {
+      e.preventDefault();
+      location.hash = '#beta';   // routeView lo trata como portada y el ancla hace el resto
+    });
+
+    function actionButton(label, fn) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lp-btn ghost';
+      b.textContent = label;
+      b.addEventListener('click', fn);
+      return b;
+    }
+
+    async function loadAdminList() {
+      const list = document.getElementById('adminList');
+      const msg = document.getElementById('adminMsg');
+      list.textContent = '';
+      msg.textContent = 'Cargando…';
+      const { data, error } = await sb.from('profiles')
+        .select('id,email,nombre,apellidos,movil,status,created_at')
+        .order('created_at', { ascending: false });
+      if (error) { msg.textContent = 'Error: ' + error.message; return; }
+      msg.textContent = data.length ? '' : 'No hay solicitudes todavía.';
+      data.forEach((p) => {
+        const row = document.createElement('div');
+        row.className = 'admin-row';
+        const info = document.createElement('div');
+        const name = document.createElement('strong');
+        name.textContent = [p.nombre, p.apellidos].filter(Boolean).join(' ') || '(sin nombre)';
+        const sub = document.createElement('small');
+        sub.textContent = `${p.email} · ${p.movil || 'sin móvil'} · ${p.status}`;
+        info.append(name, document.createElement('br'), sub);
+        const actions = document.createElement('div');
+        actions.className = 'admin-actions';
+        if (p.status !== 'approved') actions.append(actionButton('Aprobar', () => setStatus(p.id, 'approved')));
+        if (p.status !== 'rejected') actions.append(actionButton('Rechazar', () => setStatus(p.id, 'rejected')));
+        row.append(info, actions);
+        list.append(row);
+      });
+    }
+
+    async function setStatus(id, status) {
+      const { error } = await sb.from('profiles').update({
+        status,
+        approved_at: status === 'approved' ? new Date().toISOString() : null,
+      }).eq('id', id);
+      if (error) document.getElementById('adminMsg').textContent = 'Error: ' + error.message;
+      loadAdminList();
+    }
+
+    document.getElementById('adminLogout').addEventListener('click', async () => {
+      if (sb) await sb.auth.signOut();
+      location.hash = '';
+      routeView();
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) return landingMsg('Servicio no disponible ahora mismo.');
+      const d = new FormData(e.target);
+      const { error } = await sb.auth.signInWithPassword({ email: d.get('email'), password: d.get('password') });
+      if (error) return landingMsg('Email o contraseña no válidos.');
+      landingMsg('');
+      location.hash = '#app';
+      routeView();
+    });
+
+    document.querySelectorAll('[data-lang]').forEach((b) => {
+      b.addEventListener('click', () => applyLang(b.dataset.lang));
+    });
+
+    document.getElementById('lpLoginBtn').addEventListener('click', () => {
+      document.querySelector('#loginForm input[name=email]').focus();
+      document.getElementById('loginForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    document.getElementById('betaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const msg = document.getElementById('betaMsg');
+      if (!sb) { msg.textContent = 'Servicio no disponible ahora mismo.'; return; }
+      if (!f.checkValidity()) { f.reportValidity(); return; }
+      const d = new FormData(f);
+      msg.textContent = 'Enviando…';
+      const { error } = await sb.auth.signUp({
+        email: d.get('email'),
+        password: d.get('password'),
+        options: {
+          data: {
+            nombre: d.get('nombre'),
+            apellidos: d.get('apellidos'),
+            movil: d.get('movil'),
+            privacidad: d.get('privacidad') === 'on' ? 'true' : 'false',
+          },
+        },
+      });
+      msg.textContent = error
+        ? 'No se pudo enviar la solicitud: ' + error.message
+        : 'Solicitud enviada. Un administrador revisará tu acceso y te avisaremos.';
+      if (!error) f.reset();
+    });
+
+    window.addEventListener('hashchange', routeView);
+    applyLang(lpLang);
+    routeView();
+  </script>
+  <script>
+    /* El service worker está desactivado a propósito: no hay sw.js publicado,
+       así que registrarlo solo daba un 404 y un error rojo en la consola cada
+       vez que alguien abría la página. Cuando quieras que funcione sin
+       conexión, se escribe el sw.js y se descomenta esto.
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW no registrado:', err));
+    } */
+
+    /* Y si alguien tiene uno viejo instalado de una versión anterior, se retira:
+       si no, seguiría sirviendo archivos antiguos desde su caché. */
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.getRegistrations?.()
+        .then(rs => rs.forEach(r => r.unregister()))
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>
